@@ -105,11 +105,11 @@ export function showHelp() {
     ],
     [
       'Navigate',
-      'Click a point to inspect it. Switching targets pulls back and returns to the same zoom level. Scroll or pinch to change that level. Drag to pan or rotate in 3D. Hold Ctrl or ⌘ to pan in 3D. Press 0 or double-click the map to fit.'
+      'Click a point to inspect it. Switching targets pulls back and returns to the same zoom level. Drag the zoom slider, scroll or pinch to change that level. Drag to rotate in 3D or pan in 2D. Hold Ctrl or ⌘ to pan in 3D. Press 0 or double-click the map to fit.'
     ],
     [
       'Select cells',
-      'Click a label or group to zoom to its main cluster. Fit selection includes outliers. Shift-drag a box or Alt-drag a lasso to select through every depth.'
+      'Click a label or group to zoom to its main cluster. Fit selection brings every selected cell into view at your current angle. Shift-drag a box or Alt-drag a lasso to select through every depth.'
     ],
     [
       'Shortcuts',

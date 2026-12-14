@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test'
 
+async function useUMAP(page) {
+  await page.locator('#flat').click()
+  await expect(page.locator('#embedding option:checked')).toHaveText('UMAP')
+}
+
 test('pin and compare gene summaries and select nonzero cells', async ({ page }) => {
   await page.goto('/explore.html')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
@@ -20,6 +25,7 @@ test('pin and compare gene summaries and select nonzero cells', async ({ page })
 })
 test('drag a box to select and clear, and wheel to zoom', async ({ page }) => {
   await page.goto('/explore.html')
+  await useUMAP(page)
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.getByRole('button', { name: 'Box select' }).click()
   await page.mouse.move(680, 125)
@@ -35,6 +41,7 @@ test('drag a box to select and clear, and wheel to zoom', async ({ page }) => {
 
 test('inspect a cell, open its gene profile, then plot two expression columns', async ({ page }) => {
   await page.goto('/explore.html')
+  await useUMAP(page)
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   // The cluster label is clickable. Inspect a point just above it.
   await page.mouse.click(850, 165)
@@ -82,6 +89,7 @@ test('mobile controls are visible and a nonmatching gene search is recoverable',
 
 test('map labels and group rows zoom to the cluster while keeping every selected cell', async ({ page }) => {
   await page.goto('/explore.html')
+  await useUMAP(page)
   const label = page.locator('button.caption').filter({ hasText: 'Fibroblast' })
   await label.click()
   await expect(page.locator('#zoom')).toHaveText('300%')
@@ -103,6 +111,7 @@ test('map labels and group rows zoom to the cluster while keeping every selected
 test('gene focus follows TTN in both linked maps without selecting or filtering rows', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/explore.html')
+  await useUMAP(page)
   await page.locator('#compare').click()
   await expect(page.locator('#pair')).toBeVisible()
   await expect(page.locator('#zoom')).toHaveText('100%')
@@ -120,10 +129,11 @@ test('gene focus follows TTN in both linked maps without selecting or filtering 
   await expect(page.locator('#zoom')).toHaveText('100%')
 })
 
-async function openWithPausedClock(page) {
+async function openWithPausedClock(page, flat = false) {
   await page.clock.install({ time: new Date('2026-12-14T12:00:00Z') })
   await page.goto('/explore.html')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
+  if (flat) await useUMAP(page)
   await page.clock.pauseAt(new Date('2026-12-14T12:01:00Z'))
 }
 
@@ -150,7 +160,7 @@ test('drag and Fit map each cancel an in-progress zoom without a late jump', asy
 })
 
 test('switching genes pulls back to the overview and restores the same detail', async ({ page }) => {
-  await openWithPausedClock(page)
+  await openWithPausedClock(page, true)
   const zoom = page.locator('#zoom')
   async function choose(name) {
     await page.locator('#search').fill(name)
@@ -188,7 +198,7 @@ test('switching genes pulls back to the overview and restores the same detail', 
 })
 
 test('a clicked cell moves straight toward center throughout the zoom out and back', async ({ page }) => {
-  await openWithPausedClock(page)
+  await openWithPausedClock(page, true)
   const map = await page.locator('#map').boundingBox()
   const marker = page.locator('.marker:visible')
   async function sample(ms) {
@@ -234,6 +244,7 @@ test('a clicked cell moves straight toward center throughout the zoom out and ba
 test('clicking a second cell keeps the detail level with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/explore.html')
+  await useUMAP(page)
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.mouse.click(850, 165)
   await expect(page.locator('#zoom')).toHaveText('300%')
@@ -243,4 +254,84 @@ test('clicking a second cell keeps the detail level with reduced motion', async 
   await expect(cell).toBeVisible()
   await expect(cell).not.toHaveText(first)
   await expect(page.locator('#zoom')).toHaveText('300%')
+})
+
+test('Fit selection eases into a rotated group and yields to new input', async ({ page }) => {
+  await openWithPausedClock(page)
+  await page.mouse.move(700, 460)
+  await page.mouse.down()
+  await page.mouse.move(805, 510)
+  await page.mouse.up()
+  await page.clock.fastForward(50)
+  const axes = page.locator('#axes path').first()
+  const angle = await axes.getAttribute('d')
+  await page.locator('#groups .group').first().click()
+  await page.clock.fastForward(500)
+  const zoom = page.locator('#zoom')
+  await expect(zoom).toHaveText('300%')
+  await page.locator('#frame').click()
+  await page.clock.fastForward(160)
+  const partial = parseInt(await zoom.textContent())
+  expect(partial).toBeGreaterThan(100)
+  expect(partial).toBeLessThan(300)
+  await page.clock.fastForward(500)
+  await expect(zoom).toHaveText('100%')
+  await expect(axes).toHaveAttribute('d', angle)
+  await expect(page.locator('#selected')).toHaveText('125,289 selected')
+  await page.locator('#in').click()
+  await page.clock.fastForward(50)
+  await page.locator('#frame').click()
+  await page.clock.fastForward(100)
+  await page.locator('#in').click()
+  await page.clock.fastForward(50)
+  const stopped = await zoom.textContent()
+  expect(parseInt(stopped)).toBeGreaterThan(135)
+  await page.clock.fastForward(600)
+  await expect(zoom).toHaveText(stopped)
+})
+
+test('Fit selection goes directly to the final view with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openWithPausedClock(page)
+  await page.locator('#groups .group').first().click()
+  await page.clock.fastForward(20)
+  await expect(page.locator('#zoom')).toHaveText('300%')
+  await page.getByRole('button', { name: 'Fit selection' }).click()
+  await page.clock.fastForward(20)
+  await expect(page.locator('#zoom')).toHaveText('100%')
+  await expect(page.locator('#selected')).toHaveText('125,289 selected')
+})
+
+test('the zoom slider follows the last input, buttons, wheel and reset', async ({ page }) => {
+  await openWithPausedClock(page)
+  const slider = page.getByRole('slider', { name: 'Map zoom' })
+  expect(await slider.count()).toBe(1)
+  const zoom = page.locator('#zoom')
+  await expect(slider).toHaveAttribute('aria-valuetext', '100%')
+  await page.locator('#groups .group').first().click()
+  await page.clock.fastForward(100)
+  await slider.evaluate((input) => {
+    for (let i = 1; i <= 100; i++) {
+      input.value = input.max * i / 100
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await page.clock.fastForward(600)
+  await expect(zoom).toHaveText('30000%')
+  await expect(slider).toHaveAttribute('aria-valuetext', '30000%')
+  await slider.press('Home')
+  await page.clock.fastForward(50)
+  await expect(zoom).toHaveText('10%')
+  await slider.press('0')
+  await page.clock.fastForward(50)
+  await expect(slider).toHaveAttribute('aria-valuetext', '100%')
+  await page.locator('#in').click()
+  await page.clock.fastForward(50)
+  await expect(slider).toHaveAttribute('aria-valuetext', '135%')
+  await page.clock.resume()
+  await page.mouse.move(680, 420)
+  await page.mouse.wheel(0, -200)
+  await expect(zoom).not.toHaveText('135%')
+  await expect(slider).toHaveAttribute('aria-valuetext', await zoom.textContent())
 })

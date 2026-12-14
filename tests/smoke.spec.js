@@ -6,6 +6,9 @@ test('opens the saved map and searches genes', async ({ page }) => {
   await page.goto('/explore.html')
   await expect(page.locator('#loading')).toBeHidden()
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
+  await expect(page.locator('#space')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#embedding option:checked')).toHaveText('PCA')
+  await expect(page.locator('.engine')).toHaveText('WebGL 2')
   await page.screenshot({ path: 'test-results/desktop.png' })
   await page.locator('#search').fill('ttn')
   await page.locator('#search').press('Enter')
@@ -18,6 +21,11 @@ test('opens the saved map and searches genes', async ({ page }) => {
   await page.reload()
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.screenshot({ path: 'test-results/mobile.png' })
+  const slider = page.getByRole('slider', { name: 'Map zoom' })
+  await expect(slider).toBeInViewport({ ratio: 1 })
+  await slider.click()
+  // The midpoint is the geometric mean of 10% and 30,000%, rounded to a track pixel.
+  await expect(page.locator('#zoom')).toHaveText(/^5[2-7]\d%$/)
 })
 
 test('reads local H5AD using the same heart data', async ({ page }, info) => {
@@ -42,6 +50,8 @@ test('opens the full lung map with no expression matrix', async ({ page }) => {
   await page.getByPlaceholder('Search datasets…').fill('Full atlas')
   await page.getByRole('button', { name: /Map ·/ }).click()
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '2282447')
+  await expect(page.locator('#flat')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#space')).toBeDisabled()
   await expect(page.locator('#search')).toBeDisabled()
   await expect(page.locator('#count')).toHaveText('2,282,447')
   await page.screenshot({ path: 'test-results/lung.png' })
@@ -87,6 +97,8 @@ test('select, undo, redo and frame a group, then switch to PCA and export a poin
   page
 }) => {
   await page.goto('/explore.html')
+  await page.locator('#flat').click()
+  await expect(page.locator('#embedding option:checked')).toHaveText('UMAP')
   await page.locator('.group').first().click()
   await expect(page.locator('#selected')).toHaveText('125,289 selected')
   await page.keyboard.press('Control+z')
@@ -123,6 +135,9 @@ test('direct file launch opens the heart map and reads a local H5AD with no serv
     if (req.url().startsWith('http')) external.push(req.url())
   })
   await page.goto(pathToFileURL('offline/index.html').href)
+  await expect(page.locator('#space')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.engine')).toHaveText('WebGL 2')
+  await page.locator('#flat').click()
   await expect(page.locator('.engine')).toHaveText('WebGPU')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.locator('#search').fill('TTN')

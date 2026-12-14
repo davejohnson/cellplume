@@ -641,9 +641,24 @@ button.caption:hover {
   min-width: 112px;
   max-width: 170px;
 }
+#zoomSlider {
+  width: clamp(120px, 13vw, 206px);
+  height: 28px;
+  margin: 0 5px;
+  background-size: 100% 4px;
+  background-repeat: no-repeat;
+  background-position: center;
+  touch-action: none;
+}
+#zoomSlider::-webkit-slider-thumb {
+  width: 15px;
+  height: 15px;
+}
 #zoom {
   font-size: 12px;
-  width: 55px;
+  font-variant-numeric: tabular-nums;
+  width: 64px;
+  padding: 0;
   color: var(--ink);
 }
 #axes {
@@ -876,11 +891,15 @@ td span {
 .collapsed #expand {
   display: flex;
 }
+@media (max-width: 1340px) {
+  #hint {
+    display: none;
+  }
+}
 @media (max-width: 1060px) {
   :root {
     --pad: 14px;
   }
-  #hint,
   #compare span {
     display: none;
   }
@@ -1030,6 +1049,19 @@ td span {
   }
   .bottom {
     bottom: 14px;
+    left: var(--pad);
+  }
+  .bottom .cluster,
+  #zoomSlider {
+    flex: 1;
+  }
+  #zoomSlider {
+    height: 34px;
+    width: 0;
+  }
+  #zoomSlider::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
   }
   #vr {
     padding: 0 7px;

@@ -134,7 +134,8 @@ export function createRenderer(canvas) {
     const margin = 192
     const width = w + 2 * margin,
       height = h + 2 * margin
-    if (depth || count < 100000 || Math.max(width, height) > maxSize) {
+    if ((depth && !state.zooming) || count < 100000 || Math.max(width, height) > maxSize) {
+      cached = null
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.viewport(0, 0, w, h)
       clear()
@@ -145,6 +146,7 @@ export function createRenderer(canvas) {
     // A moving zoom can display a crop of the last full render for one gesture.
     // Once it settles we always reproject every row at the final magnification.
     resizeTarget(width, height)
+    if (cached && (cached.yaw !== camera.yaw || cached.pitch !== camera.pitch)) cached = null
     if (
       state.zooming &&
       cached &&
@@ -182,12 +184,12 @@ export function createRenderer(canvas) {
     ) {
       gl.viewport(0, 0, width, height)
       clear()
-      const m = projection(camera, w / ratio, h / ratio, false)
+      const m = projection(camera, w / ratio, h / ratio, depth)
       for (let i = 0; i < 16; i += 4) {
         m[i] *= w / width
         m[i + 1] *= h / height
       }
-      draw(m, camera.center, false, diameter, opacity)
+      draw(m, camera.center, depth, diameter, opacity)
       cached = { ...camera, size, opacity, diameter }
       x = y = margin
     }
