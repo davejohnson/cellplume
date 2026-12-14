@@ -100,17 +100,26 @@
             ></output
           ></label>
           <label class="row">Group labels<input type="checkbox" id="labels" role="switch" checked /></label>
+          <label
+            class="row"
+            id="blendControl"
+            hidden
+            title="WebGPU shows one cell per pixel. Turn on blending to draw overlapping cells in WebGL."
+            >Blend overlapping cells<input type="checkbox" role="switch" id="blend"
+          /></label>
         </section>
       </aside>
       <main>
         <div id="maps">
           <div class="view">
             <canvas id="map" tabindex="0" aria-label="Interactive cell map"></canvas>
+            <canvas class="grid" hidden aria-hidden="true"></canvas>
             <div class="captions"></div>
             <span class="viewName" hidden></span>
           </div>
           <div class="view" hidden>
             <canvas id="pair" tabindex="0" aria-label="Linked gene map"></canvas>
+            <canvas class="grid" hidden aria-hidden="true"></canvas>
             <div class="captions"></div>
             <span class="viewName"></span>
           </div>
@@ -217,7 +226,7 @@
       <span id="selectedCount"></span>
       <div class="grow"></div>
       <button id="details" class="plain"><i data-icon="Info"></i>Dataset details</button>
-      <span class="engine"><i></i>WebGL 2</span>
+      <span class="engine"><i></i><span id="engine"></span></span>
     </footer>
     <dialog id="dialog">
       <div class="row">

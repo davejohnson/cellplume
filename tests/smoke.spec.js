@@ -122,6 +122,7 @@ test('direct file launch opens the heart map and reads a local H5AD with no serv
     if (req.url().startsWith('http')) external.push(req.url())
   })
   await page.goto(pathToFileURL('offline/index.html').href)
+  await expect(page.locator('.engine')).toHaveText('WebGPU')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.locator('#search').fill('TTN')
   await page.locator('#search').press('Enter')

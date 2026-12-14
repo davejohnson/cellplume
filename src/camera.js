@@ -121,3 +121,7 @@ export function hitTest(points, dims, project, path, selection) {
   }
   return picking ? row : mask
 }
+
+export function pointDiameter({ size, camera }, ratio) {
+  return Math.max(1, ratio * size * Math.min(3, camera.zoom ** 0.35))
+}

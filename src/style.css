@@ -525,6 +525,7 @@ canvas:active {
 .brushing canvas {
   cursor: crosshair;
 }
+canvas.grid,
 #brush,
 .captions {
   position: absolute;

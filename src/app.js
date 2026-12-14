@@ -17,6 +17,7 @@ import { heartSource, fileSource, previewSource, cachedGenes } from './sources.j
 import { fit, rotation, zoomAt, projector } from './camera.js'
 import { groupsFor, colors, combine, ramp } from './analysis.js'
 import { createRenderer } from './renderer.js'
+import { createGridRenderer, initWebGPU, supportsGrid } from './webgpu.js'
 import { enterVR } from './vr.js'
 import { gestures } from './gestures.js'
 import {
@@ -33,9 +34,34 @@ let state, pending, queued, immersive, zoomTimer
 const views = [...document.querySelectorAll('.view')].map((node) => ({
   node,
   canvas: node.querySelector('canvas'),
+  grid: node.querySelector('.grid'),
   captions: node.querySelector('.captions'),
   label: node.querySelector('.viewName')
 }))
+
+let gpu
+const gpuReady = initWebGPU(disableGPU)
+  .then((result) => {
+    gpu = result
+  })
+  .catch(disableGPU)
+
+function releaseGrid(view) {
+  if (!view.compute) return
+  view.compute.destroy()
+  view.compute = null
+  view.grid.hidden = true
+}
+
+function disableGPU(error) {
+  if (gpu === null) return
+  const failed = gpu
+  gpu = null
+  for (const view of views) releaseGrid(view)
+  failed?.device.destroy()
+  report(Error('WebGPU failed. Using WebGL 2. ' + error.message))
+  redraw()
+}
 
 // Loads serialize. Install a new dataset or field only after it is fully read.
 async function run(message, action) {
@@ -63,14 +89,14 @@ function open(make) {
     const source = await make()
     const { meta } = source
     try {
-      const [points, field] = await Promise.all([source.map(0), source.field(0)])
+      const [points, field] = await Promise.all([source.map(0), source.field(0), gpuReady])
       const dims = meta.maps[0].dims
       if (points.length !== meta.n * dims || field.values.length !== meta.n)
         throw Error('Incomplete atlas data.')
       const camera = fit(points, dims)
       const groups = groupsFor(field, points, dims)
       const paint = colors(field, groups, null, true)
-      views[0].renderer ??= createRenderer(views[0].canvas)
+      for (const view of views) releaseGrid(view)
       state?.source.close?.()
       state = {
         source,
@@ -208,6 +234,10 @@ function update() {
   $('space').setAttribute('aria-pressed', depth)
   $('compare').setAttribute('aria-pressed', paired)
   views[1].node.hidden = !paired
+  if (!paired) {
+    releaseGrid(views[1])
+    views[1].renderer?.release()
+  }
   views[0].label.hidden = !paired
   views[0].label.textContent = title(meta.annotations[annotation])
   views[1].label.textContent = gene?.name ?? ''
@@ -445,15 +475,37 @@ function navigation(zooming) {
   }
   redraw()
 }
+function drawView(view, ratio, zooming = false) {
+  const frame = scene(view)
+  const eligible = supportsGrid(gpu, frame, ratio, view.canvas)
+  if (view === views[0]) $('blendControl').hidden = !eligible
+  if (!$('blend').checked && eligible) {
+    view.renderer?.release()
+    try {
+      view.compute ??= createGridRenderer(view.grid, gpu)
+      view.grid.hidden = false
+      view.compute.render(frame, ratio)
+      return view.grid
+    } catch (error) {
+      disableGPU(error)
+    }
+  }
+  releaseGrid(view)
+  view.renderer ??= createRenderer(view.canvas)
+  view.renderer.render({ ...frame, zooming }, ratio)
+  return view.canvas
+}
+
 function redraw() {
   if (queued || !state || immersive) return
   queued = requestAnimationFrame(() => {
     queued = null
     try {
+      const ratio = Math.min(devicePixelRatio, 2)
       for (const view of views) {
         if (view.node.hidden) continue
-        view.renderer ??= createRenderer(view.canvas)
-        view.renderer.render({ ...scene(view), zooming: Boolean(zoomTimer) })
+        const output = drawView(view, ratio, Boolean(zoomTimer))
+        if (view === views[0]) $('engine').textContent = output === view.grid ? 'WebGPU' : 'WebGL 2'
         drawCaptions(view)
       }
       drawAxes()
@@ -617,6 +669,7 @@ $('vr').onclick = async () => {
       return
     }
     const view = state.paired ? views[1] : views[0]
+    view.renderer ??= createRenderer(view.canvas)
     immersive = await enterVR(view.renderer, scene(view), () => {
       immersive = null
       redraw()
@@ -685,10 +738,11 @@ function display() {
   }
   redraw()
 }
-$('size').oninput = $('opacity').oninput = $('labels').onchange = display
+$('size').oninput = $('opacity').oninput = $('labels').onchange = $('blend').onchange = display
 $('resetDisplay').onclick = () => {
   for (const id of ['size', 'opacity']) $(id).value = $(id).defaultValue
   $('labels').checked = true
+  $('blend').checked = false
   display()
 }
 function togglePanel(show) {
@@ -720,11 +774,14 @@ $('matrix').onclick = $('details').onclick = () => showDetails(state.meta)
 $('export').onclick = () =>
   showExport(state, run, axisNames(), async () => {
     const view = state.paired ? views[1] : views[0]
-    view.renderer.render(scene(view), 2)
-    const blob = await new Promise((resolve) => view.canvas.toBlob(resolve))
-    redraw()
-    if (!blob) throw Error('Could not encode this image.')
-    save('cellglass.png', blob)
+    try {
+      const output = drawView(view, 2)
+      const blob = await new Promise((resolve) => output.toBlob(resolve))
+      if (!blob) throw Error('Could not encode this image.')
+      save('cellglass.png', blob)
+    } finally {
+      redraw()
+    }
   })
 function loadFiles(files) {
   if (files.length) open(() => fileSource(files))

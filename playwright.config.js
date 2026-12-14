@@ -8,7 +8,10 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4291',
     viewport: { width: 1440, height: 900 },
     launchOptions: {
-      args: process.platform === 'darwin' ? ['--use-angle=metal'] : ['--enable-unsafe-swiftshader']
+      args:
+        process.platform === 'darwin'
+          ? ['--use-angle=metal']
+          : ['--enable-unsafe-swiftshader', '--enable-unsafe-webgpu']
     }
   },
   webServer: {

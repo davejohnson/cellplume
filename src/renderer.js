@@ -1,4 +1,4 @@
-import { projection } from './camera.js'
+import { projection, pointDiameter } from './camera.js'
 
 const vertex = `#version 300 es
 layout(location=0) in vec3 position;
@@ -130,7 +130,7 @@ export function createRenderer(canvas) {
       cached = null
     }
     prepare(state)
-    const diameter = Math.max(1, ratio * size * Math.min(3, camera.zoom ** 0.35))
+    const diameter = pointDiameter(state, ratio)
     const margin = 192
     const width = w + 2 * margin,
       height = h + 2 * margin
@@ -195,5 +195,19 @@ export function createRenderer(canvas) {
     gl.blitFramebuffer(x, y, x + w, y + h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
   }
-  return { gl, render, prepare, draw, clear }
+  // WebGL and WebGPU share each view. Release the old arrays and framebuffer
+  // storage while another renderer is active or a comparison is closed.
+  function release() {
+    if (!points) return
+    points = colors = cached = null
+    for (const buffer of [position, paint]) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+      gl.bufferData(gl.ARRAY_BUFFER, 0, gl.STATIC_DRAW)
+    }
+    if (frameWidth && !gl.isContextLost()) {
+      resizeTarget(1, 1)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    }
+  }
+  return { gl, render, prepare, draw, clear, release }
 }
