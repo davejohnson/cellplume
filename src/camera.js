@@ -129,8 +129,11 @@ export function focusPath(from, to, width, height) {
   }
 }
 
+export const minZoom = 0.1
+export const maxZoom = 300
+
 export function zoomAt(camera, factor, x, y) {
-  const zoom = Math.max(0.1, Math.min(camera.zoom * factor, 300))
+  const zoom = Math.max(minZoom, Math.min(camera.zoom * factor, maxZoom))
   const ratio = zoom / camera.zoom
   camera.x = x - (x - camera.x) * ratio
   camera.y = y - (y - camera.y) * ratio

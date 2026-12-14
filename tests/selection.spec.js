@@ -301,3 +301,37 @@ test('Fit selection goes directly to the final view with reduced motion', async 
   await expect(page.locator('#zoom')).toHaveText('100%')
   await expect(page.locator('#selected')).toHaveText('125,289 selected')
 })
+
+test('the zoom slider follows the last input, buttons, wheel and reset', async ({ page }) => {
+  await openWithPausedClock(page)
+  const slider = page.getByRole('slider', { name: 'Map zoom' })
+  expect(await slider.count()).toBe(1)
+  const zoom = page.locator('#zoom')
+  await expect(slider).toHaveAttribute('aria-valuetext', '100%')
+  await page.locator('#groups .group').first().click()
+  await page.clock.fastForward(100)
+  await slider.evaluate((input) => {
+    for (let i = 1; i <= 100; i++) {
+      input.value = input.max * i / 100
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await page.clock.fastForward(600)
+  await expect(zoom).toHaveText('30000%')
+  await expect(slider).toHaveAttribute('aria-valuetext', '30000%')
+  await slider.press('Home')
+  await page.clock.fastForward(50)
+  await expect(zoom).toHaveText('10%')
+  await slider.press('0')
+  await page.clock.fastForward(50)
+  await expect(slider).toHaveAttribute('aria-valuetext', '100%')
+  await page.locator('#in').click()
+  await page.clock.fastForward(50)
+  await expect(slider).toHaveAttribute('aria-valuetext', '135%')
+  await page.clock.resume()
+  await page.mouse.move(680, 420)
+  await page.mouse.wheel(0, -200)
+  await expect(zoom).not.toHaveText('135%')
+  await expect(slider).toHaveAttribute('aria-valuetext', await zoom.textContent())
+})

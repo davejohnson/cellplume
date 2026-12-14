@@ -21,6 +21,11 @@ test('opens the saved map and searches genes', async ({ page }) => {
   await page.reload()
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.screenshot({ path: 'test-results/mobile.png' })
+  const slider = page.getByRole('slider', { name: 'Map zoom' })
+  await expect(slider).toBeInViewport({ ratio: 1 })
+  await slider.click()
+  // The midpoint is the geometric mean of 10% and 30,000%, rounded to a track pixel.
+  await expect(page.locator('#zoom')).toHaveText(/^5[2-7]\d%$/)
 })
 
 test('reads local H5AD using the same heart data', async ({ page }, info) => {

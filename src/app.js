@@ -14,7 +14,7 @@ import {
   save
 } from './ui.js'
 import { heartSource, fileSource, previewSource, cachedGenes } from './sources.js'
-import { fit, bounds, focusCenter, focusPath, rotation, zoomAt, projector } from './camera.js'
+import { fit, bounds, focusCenter, focusPath, rotation, minZoom, maxZoom, zoomAt, projector } from './camera.js'
 import { groupsFor, colors, combine, ramp } from './analysis.js'
 import { createRenderer } from './renderer.js'
 import { createGridRenderer, initWebGPU, supportsGrid } from './webgpu.js'
@@ -429,7 +429,11 @@ function axisNames() {
   if (name === 'Gene scatter') return [meta.genes[0], meta.genes[1] ?? 'Row']
   return Array.from({ length: dims }, (_, i) => (name === 'PCA' ? 'PC' : name) + ' ' + (i + 1))
 }
+let lastAxes
 function drawAxes() {
+  const { home, yaw, pitch } = state.camera
+  if (lastAxes?.home === home && lastAxes.yaw === yaw && lastAxes.pitch === pitch) return
+  lastAxes = { home, yaw, pitch }
   const svg = $('axes').firstElementChild
   const r = rotation(state.camera)
   svg.replaceChildren()
@@ -532,13 +536,13 @@ function advanceFocus(now) {
 
 function navigation(zooming) {
   motion = null
-  if (zooming) {
-    clearTimeout(zoomTimer)
-    zoomTimer = setTimeout(() => {
-      zoomTimer = null
-      redraw()
-    }, 100)
-  }
+  clearTimeout(zoomTimer)
+  zoomTimer = zooming ? setTimeout(settleZoom, 100) : null
+  redraw()
+}
+function settleZoom() {
+  clearTimeout(zoomTimer)
+  zoomTimer = null
   redraw()
 }
 function drawView(view, ratio, zooming = false) {
@@ -572,12 +576,15 @@ function redraw() {
       for (const view of views) {
         if (view.node.hidden) continue
         const output = drawView(view, ratio, Boolean(zoomTimer))
-        if (view === views[0]) $('engine').textContent = output === view.grid ? 'WebGPU' : 'WebGL 2'
+        if (view === views[0]) {
+          const engine = output === view.grid ? 'WebGPU' : 'WebGL 2'
+          if ($('engine').textContent !== engine) $('engine').textContent = engine
+        }
         drawCaptions(view)
       }
       drawAxes()
-      $('zoom').textContent = Math.round(100 * state.camera.zoom) + '%'
-      $('map').dataset.rows = state.meta.n
+      syncZoom()
+      if ($('map').dataset.rows !== String(state.meta.n)) $('map').dataset.rows = state.meta.n
       if (motion) redraw()
     } catch (error) {
       report(error)
@@ -811,11 +818,31 @@ $('invert').onclick = () =>
     state.selection.map((x) => 1 - x),
     'replace'
   )
+const slider = $('zoomSlider')
+const zoomRatio = maxZoom / minZoom
+let displayedZoom
+function syncZoom() {
+  const zoom = state.camera.zoom
+  if (zoom === displayedZoom) return
+  displayedZoom = zoom
+  const label = Math.round(100 * zoom) + '%'
+  const fraction = Math.log(zoom / minZoom) / Math.log(zoomRatio)
+  slider.value = fraction * slider.max
+  slider.setAttribute('aria-valuetext', label)
+  slider.style.setProperty('--fill', fraction * 100 + '%')
+  $('zoom').textContent = label
+}
+slider.oninput = () => {
+  displayedZoom = undefined
+  const target = minZoom * zoomRatio ** (slider.valueAsNumber / slider.max)
+  zoomAt(state.camera, target / state.camera.zoom, 0, 0)
+  navigation(true)
+}
+slider.onchange = settleZoom
 for (const id of ['in', 'out'])
   $(id).onclick = () => {
-    motion = null
     zoomAt(state.camera, id === 'in' ? 1.35 : 1 / 1.35, 0, 0)
-    redraw()
+    navigation(false)
   }
 function display() {
   for (const id of ['size', 'opacity']) {
@@ -899,7 +926,7 @@ document.onkeydown = (e) => {
     document.body.classList.remove('expanded')
     return
   }
-  if (e.target.matches('input,select') && !(cmd && key === 'f')) return
+  if (e.target !== slider && e.target.matches('input,select') && !(cmd && key === 'f')) return
   if (cmd && key === 'z') undo(e.shiftKey)
   else if ((cmd && key === 'f') || key === '/') {
     $('search').focus()

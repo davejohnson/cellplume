@@ -144,8 +144,8 @@
             ><select id="embedding" aria-label="Embedding"></select>
           </div>
           <div class="cluster" id="dimensions">
-            <button id="flat" aria-pressed="true">2D</button
-            ><button id="space" aria-pressed="false">3D</button>
+            <button id="flat" aria-pressed="false">2D</button
+            ><button id="space" aria-pressed="true">3D</button>
           </div>
           <button id="vr" title="Enter VR">
             <svg
@@ -219,11 +219,13 @@
         <div class="bottom tools">
           <div class="cluster">
             <button id="out" class="icon" title="Zoom out" aria-label="Zoom out">
-              <i data-icon="Minus"></i></button
-            ><button id="zoom" title="Reset view">100%</button
-            ><button id="in" class="icon" title="Zoom in" aria-label="Zoom in">
+              <i data-icon="Minus"></i>
+            </button>
+            <input type="range" id="zoomSlider" aria-label="Map zoom" min="0" max="1000" />
+            <button id="in" class="icon" title="Zoom in" aria-label="Zoom in">
               <i data-icon="Plus"></i>
             </button>
+            <button id="zoom" title="Reset view">100%</button>
           </div>
           <button id="fit" class="icon" title="Fit map" aria-label="Fit map"><i data-icon="Scan"></i></button>
         </div>
