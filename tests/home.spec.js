@@ -1,0 +1,45 @@
+import { test, expect } from '@playwright/test'
+
+test('preview the heart, compare timings and open the full explorer', async ({ page }) => {
+  const requests = []
+  page.on('request', (r) => requests.push(new URL(r.url()).pathname))
+  await page.goto('/')
+  const plot = page.getByRole('img', { name: /adult heart UMAP/ })
+  const ttn = page.getByRole('button', { name: 'TTN' })
+  await expect(ttn).toBeEnabled()
+  await page.screenshot({ path: 'test-results/home.png', fullPage: true })
+  const colors = () => plot.evaluate((canvas) => canvas.toDataURL())
+  const types = await colors()
+  await ttn.click()
+  await expect(plot).toHaveAccessibleName(/TTN expression/)
+  const gene = await colors()
+  expect(gene !== types).toBe(true)
+  await page.getByRole('button', { name: 'PECAM1' }).click()
+  expect((await colors()) !== gene).toBe(true)
+  await page.getByRole('button', { name: 'Cell type' }).click()
+  expect((await colors()) === types).toBe(true)
+  await page.getByRole('link', { name: 'Performance' }).click()
+  await expect(page.getByRole('row', { name: /Clustered/ })).toContainText('2.6')
+  expect(requests.some((path) => path.includes('/heart/') || path.includes('/maps/'))).toBe(false)
+  await page.getByRole('link', { name: 'Open explorer' }).click()
+  await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
+  await page.getByRole('link', { name: 'Cellplume' }).click()
+  await expect(ttn).toBeEnabled()
+})
+
+test('phone visitors can use the map and still launch when the preview fails', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'TTN' }).click()
+  await expect(page.getByText(/Low expression/)).toBeVisible()
+  await page.screenshot({ path: 'test-results/home-mobile.png', fullPage: true })
+  for (const width of [390, 320, 768]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+  await page.route('**/preview.bin', (route) => route.fulfill({ status: 404 }))
+  await page.reload()
+  await expect(page.getByRole('status')).toContainText('Reload to retry')
+  await page.getByRole('link', { name: 'Open explorer' }).click()
+  await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
+})

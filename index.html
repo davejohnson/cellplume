@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101216" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Cellplume · Explore single-cell gene expression</title>
+    <meta name="description" content="Compare single-cell gene expression in your browser. Explore the adult heart atlas, browse 52 public maps or open your own H5AD and Zarr files locally." />
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./src/home.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="wordmark" href="./"><img src="./mark.svg" alt="" width="34" height="34" />Cellplume</a>
+        <nav aria-label="Main">
+          <a href="#performance">Performance</a>
+          <a href="https://github.com/davejohnson/cellplume">GitHub <span aria-hidden="true">↗</span></a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="wrap hero" aria-labelledby="intro">
+        <div class="intro">
+          <h1 id="intro">Explore gene<br />expression,<br /><em>cell by cell.</em></h1>
+          <p>See which cells express a gene, compare groups side by side, and explore millions of cells in 2D or 3D. It all runs in your browser.</p>
+          <a class="launch" href="./explore.html">Open explorer <span aria-hidden="true">→</span></a>
+          <p class="note">Start with the human heart atlas or open your own H5AD or Zarr files. Your files stay on your device.</p>
+        </div>
+        <figure>
+          <div class="plot">
+            <canvas width="1200" height="1200" role="img" aria-label="Sample of the adult heart UMAP colored by cell type"></canvas>
+            <svg viewBox="0 0 600 600" aria-hidden="true">
+              <path d="M278 101l-52 -52H111 M497 120l-32 -71H566 M452 478l-100 -68H152" />
+              <g><circle cx="278" cy="101" r="4"/><circle cx="497" cy="120" r="4"/><circle cx="452" cy="478" r="4"/></g>
+              <text x="111" y="39">Fibroblast</text>
+              <text x="566" y="39" text-anchor="end">Pericyte</text>
+              <text x="152" y="400">Ventricular myocyte</text>
+            </svg>
+            <p role="status">Loading heart map…</p>
+          </div>
+          <figcaption>
+            <div>Adult human heart <small>UMAP · 40,512 of 486,134 cells</small></div>
+            <div class="switch" role="group" aria-label="Color heart map by">
+              <button aria-pressed="true" disabled>Cell type</button>
+              <button aria-pressed="false" disabled>TTN</button>
+              <button aria-pressed="false" disabled>PECAM1</button>
+            </div>
+          </figcaption>
+          <div class="legend" hidden>Low expression <i></i> High expression</div>
+        </figure>
+      </section>
+      <section id="performance" aria-labelledby="speed">
+        <div class="wrap">
+          <h2 id="speed">Rendering performance</h2>
+          <p>On an Apple M3 Pro, Cellplume redrew the heart map in <strong>1.1 ms</strong> and 10 million simulated points in clusters in <strong>2.6 ms</strong> using WebGPU.</p>
+          <div class="results">
+            <table>
+              <caption>Median full redraw in milliseconds. Lower is faster. The browser waits for a pixel readback. Native Metal stops timing when the GPU finishes.</caption>
+              <thead>
+                <tr><th scope="col">Map</th><th scope="col">WebGPU</th><th scope="col">WebGL 2</th><th scope="col">Native Metal</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Heart <small>486,134 cells</small></th><td>1.1</td><td>2.2</td><td>1.79</td></tr>
+                <tr><th scope="row">Lung <small>2,282,447 cells</small></th><td>1.4</td><td>11.8</td><td aria-label="Not measured">—</td></tr>
+                <tr><th scope="row">Clustered <small>10 million simulated points</small></th><td>2.6</td><td>53.8</td><td>2.02</td></tr>
+                <tr><th scope="row">Uniform <small>10 million simulated points</small></th><td>5.2</td><td>52.8</td><td aria-label="Not measured">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="method">All three renderers ran on the same Mac at 1,920 × 1,440 pixels. The browser tests used Chromium 153. WebGPU chooses one cell per pixel, while WebGL 2 blends overlapping cells. Each result is the median of three runs and excludes file loading and display time. Dashes mark unmeasured cases.</p>
+          <a class="more" href="https://github.com/davejohnson/cellplume/blob/main/docs/verification.md">See the method, pan and zoom timings <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap bar">
+      <a class="wordmark" href="./"><img src="./mark.svg" alt="" width="26" height="26" />Cellplume</a>
+      <a href="./notices.txt">Data credits and licenses</a>
+    </footer>
+    <script type="module" src="./src/home.js"></script>
+  </body>
+</html>

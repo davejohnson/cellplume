@@ -1,0 +1,9 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.DS_Store
+public/notices.txt
+offline/
+scale10000000.bin
+public/preview.bin
