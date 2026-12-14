@@ -27,9 +27,18 @@ Each timer starts before issuing draw commands and ends after reading one pixel 
 
 ### Compare with Cellglass for Mac
 
-The [native report](https://github.com/arshamg/cellglass/blob/2581c408c0b3da45ec09e572ef5c5b996718e5d0/Docs/Performance.md#native-graphics-and-selection) gives **0.911 ms** for heart preview and **1.09 ms** for the clustered 10 million points on an M4 Max. The corresponding WebGPU times here were **1.1 ms** and **2.6 ms** on an M3 Pro. The browser has not demonstrated a speed advantage over native.
+We also ran the [Cellglass v1.0.0 Metal renderer](https://github.com/arshamg/cellglass/blob/v1.0.0/Sources/Renderer.swift) on the **same M3 Pro**. The table compares median full redraw times in milliseconds. The [published v1.0.0 report](https://github.com/arshamg/cellglass/blob/v1.0.0/Docs/Performance.md#native-graphics-and-selection) used a different Mac.
 
-We matched the [camera steps](https://github.com/arshamg/cellglass/blob/2581c408c0b3da45ec09e572ef5c5b996718e5d0/Tests/Harness.swift#L660-L669), resolution and scale. The browser verifies both inputs against the [published CRC32 values](https://github.com/arshamg/cellglass/blob/2581c408c0b3da45ec09e572ef5c5b996718e5d0/Docs/measurements.json) for Float32 positions and cell-type codes. The clustered case recreates the map portion of the synthetic fixture. The uniform case is a separate stress test. The Mac uses different default styling, framing and rendering thresholds, and waits for Metal completion without a pixel readback. Compare both apps on one machine with the same styling and timing boundaries before drawing conclusions about the platforms.
+| Input | WebGPU, M3 Pro | Metal, M3 Pro | Published Metal, M4 Max |
+|---|---:|---:|---:|
+| Heart preview, 486,134 | 1.1 | 1.79 | 0.911 |
+| Clustered, 10 million | 2.6 | 2.02 | 1.09 |
+
+The local Metal measurement used a temporary release-mode Swift test. It loaded the same Float32 coordinates and group codes into the upstream shared buffers and called PlotRenderer with the default Style, no mask or focus, and a 1,920 × 1,440 offscreen texture at 2×. The downloaded app's heart file and Cells.metal matched the source assets byte for byte. The renderer and shader were unchanged. This test excluded the file reader, the app window and display. The desktop binary was not launched.
+
+For each of three runs, one warm-up preceded the 40 [pan and zoom steps](https://github.com/arshamg/cellglass/blob/v1.0.0/Tests/Harness.swift#L660-L669). Local Metal run medians in milliseconds were 1.823, 1.778 and 1.788 for heart, and 2.038, 2.017 and 2.005 for 10 million. The web and native trials ran separately. The browser verifies both inputs against the [published CRC32 values](https://github.com/arshamg/cellglass/blob/v1.0.0/Docs/measurements.json) for Float32 positions and cell-type codes. The clustered case recreates the map portion of the synthetic fixture. The uniform case is a separate stress test.
+
+The browser was faster on the heart input and Metal was faster on the larger input in these runs. On heart, the native default blends individual marks and WebGPU chooses one representative per pixel. At 10 million both use a grid. Mark sizes and framing differ. The native clock stops on Metal completion and the browser waits for a pixel readback. The [published window test](https://github.com/arshamg/cellglass/blob/v1.0.0/Docs/Performance.md#panning-in-a-real-window) measures a different part of the interaction. We haven't measured input-to-display latency for the browser app.
 
 Run `npm test` after the [setup steps](../README.md#verify) for heart, lung and uniform data. For the additional clustered input, run `uv run tools/native-input.py` first, or run the script with Python 3.12 and NumPy 2.5.5. This produces a local 90 MB file outside both app distributions. The test prints the driver, adapter and timing summaries. On headless Linux use `xvfb-run -a npm test`. The test browser uses a virtual display and SwiftShader for software Vulkan and WebGPU. Use hardware results for performance comparisons.
 
@@ -38,6 +47,12 @@ Run `npm test` after the [setup steps](../README.md#verify) for heart, lung and 
 WebGPU runs on eligible 2D maps from 100,000 through 16,777,216 rows, with marks at most eight physical pixels across and buffers within device limits. Every point is projected. For coincident centers, selected cells take priority, then higher color intensity, then later row number. Opacity applies to the representative. Empty pixels can take color from a nearby center within the point radius. Inspect and brush operations use the original point coordinates.
 
 Use **Display → Blend overlapping cells** for WebGL 2. The app also uses WebGL for unsupported browsers, larger marks, out-of-range buffers, small maps, 3D and WebXR. A WebGPU device error displays a warning and switches the view to WebGL. Both renderers cache up to 192 extra physical pixels on each edge of dense maps for panning. Changes to the data, colors, selection, size or opacity invalidate the cache.
+
+### Click to zoom
+
+The camera divides each coordinate range into 12 bins. It finds the three-bin-wide neighborhood in each dimension with the greatest total positive expression or, for groups, the highest cell count. The center is the weighted mean inside that neighborhood. Existing selections constrain gene focus. A gene or group click centers this region at 250% of the full map. Clicking a point centers it and zooms by a factor of two with a minimum target of 250%. The transition takes 300 ms and respects reduced motion.
+
+The center calculation for TTN alone took 3.24 ms median and 7.94 ms p95 in Node on this M3 Pro, with one warm-up and 40 passes through 486,134 heart rows. This excludes gene loading, color calculation, rendering and the transition. Browser tests check the location in both comparison panes, the individual cell marker, mobile controls, selection counts and cancellation by drag or reset.
 
 ## Scope of testing
 
