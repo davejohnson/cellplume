@@ -5,7 +5,10 @@ import { serveRenderModules } from './render-modules.js'
 
 test('measure full draws and cached pans at 1920 × 1440 with a GPU readback', async ({ page }) => {
   // Software WebGL alone took over six seconds per 10M redraw on the Linux runner.
-  test.setTimeout(12 * 60 * 1000)
+  test.setTimeout((process.platform === 'linux' ? 30 : 5) * 60 * 1000)
+  page.on('console', (message) => {
+    if (message.text().startsWith('Benchmark ')) console.log(message.text())
+  })
   await serveRenderModules(page)
   const clustered = existsSync('scale10000000.bin')
   if (clustered) {
@@ -47,7 +50,7 @@ test('measure full draws and cached pans at 1920 × 1440 with a GPU readback', a
     const map = await new Response(data.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
     const lungPoints = new Float32Array(map, 0, lung.cells * 2)
     const pixel = new Uint8Array(4)
-    async function measure(points, codes) {
+    async function measure(input, points, codes) {
       const rgba = new Uint8Array(points.length * 2)
       for (let i = 0; i < rgba.length; i += 4) {
         rgba[i] = (codes ? codes[i / 4] : (i / 4) % 16) * 9
@@ -80,6 +83,16 @@ test('measure full draws and cached pans at 1920 × 1440 with a GPU readback', a
           series[mode][name] = +median.toFixed(2)
           if (count > 1) series[mode][name + '95'] = +values[Math.ceil(count * 0.95) - 1].toFixed(2)
         }
+        console.log(
+          'Benchmark ' +
+            input +
+            ' ' +
+            name +
+            ' (ms) WebGL ' +
+            series.webgl[name] +
+            ', WebGPU ' +
+            series.webgpu[name]
+        )
       }
       await sample('first', 1, () => {})
       await sample('pan', 40, (i) => {
@@ -102,23 +115,25 @@ test('measure full draws and cached pans at 1920 × 1440 with a GPU readback', a
     }
     const load = async (path) => (await fetch(path)).arrayBuffer()
     result.heart = await measure(
+      'heart',
       new Float32Array(await load('./heart/map0.bin')),
       new Uint8Array(await load('./heart/field0.bin'))
     )
-    result.lung = await measure(lungPoints)
+    result.lung = await measure('lung', lungPoints)
     const ten = new Float32Array(20000000)
     let seed = 9876
     for (let i = 0; i < ten.length; i++) {
       seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
       ten[i] = seed / 4294967296
     }
-    result.synthetic10M = await measure(ten)
+    result.synthetic10M = await measure('uniform 10M', ten)
     if (clustered) {
       const input = new ArrayBuffer(90000000)
       const bytes = new Uint8Array(input)
       for (let i = 0; i < bytes.length; i += 5000000)
         bytes.set(new Uint8Array(await load('/bench/clustered/' + i)), i)
       result.clustered10M = await measure(
+        'clustered 10M',
         new Float32Array(input, 0, 20000000),
         new Uint8Array(input, 80000000)
       )
