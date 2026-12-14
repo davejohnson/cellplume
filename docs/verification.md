@@ -4,7 +4,7 @@
 
 On this Apple M3 Pro, full redraws of the clustered 10 million cells took **2.6 ms with WebGPU and 53.8 ms with WebGL 2**. A short pan took 0.5 and 0.6 ms respectively. WebGPU draws a representative cell per occupied pixel. WebGL blends overlapping marks, so the two modes produce different images. The advantage depends on point distribution, display size and GPU.
 
-### Measurements in milliseconds
+### 2D measurements in milliseconds
 
 Each entry is the median of [three runs](browser-benchmark.json) of [the same browser benchmark](../tests/benchmark.spec.js) on 14 December 2026. Each run used headless Chromium 153 on macOS, hardware WebGPU and ANGLE Metal for WebGL. The canvas measured 1,920 × 1,440 physical pixels at 2×, with 1.8 CSS-pixel marks and 80% opacity.
 
@@ -48,6 +48,14 @@ WebGPU runs on eligible 2D maps from 100,000 through 16,777,216 rows, with marks
 
 Use **Display → Blend overlapping cells** for WebGL 2. The app also uses WebGL for unsupported browsers, larger marks, out-of-range buffers, small maps, 3D and WebXR. A WebGPU device error displays a warning and switches the view to WebGL. Both renderers cache up to 192 extra physical pixels on each edge of dense maps for panning. Changes to the data, colors, selection, size or opacity invalidate the cache.
 
+### 3D zoom and Fit selection
+
+The slider covers 10% to 30,000% on a logarithmic scale. Input events share one scheduled frame with the wheel and pinch controls. For dense 3D maps, WebGL can rescale the last depth-tested image while zooming. Larger changes refresh that image. Release or a 100 ms pause triggers a full redraw.
+
+On the 486,134-cell heart PCA, a [Chromium rendering test](../tests/renderer.spec.js) measured **0.7 ms per preview** in both runs on the M3 Pro. Full draws took **2.5 ms and 2.2 ms**. These are per-run medians at 1,920 × 1,440 pixels. Each mode warmed up once, then zoomed from 101% to 121% in 21 steps. The test used uniform white marks and waited for a pixel readback after every step. This measures rendering, excluding input handling, labels and display time. The final frame matched a fresh draw pixel for pixel.
+
+Fit selection computes bounds in the current viewing plane and pans and zooms together over 420 ms. The fitted region becomes the 100% view. Tests cover a small off-center box, a rotated group, interruption and reduced motion.
+
 ### Click to zoom
 
 The camera divides each coordinate range into 12 bins. It finds the three-bin-wide neighborhood in each dimension with the greatest total positive expression or, for groups, the highest cell count. The center is the weighted mean inside that neighborhood. Existing selections constrain gene focus.
@@ -61,7 +69,7 @@ The center calculation for TTN alone took 3.24 ms median and 7.94 ms p95 in Node
 ## Scope of testing
 
 - Chromium on macOS drew the heart, lung and 3D maps. The original 38,220,940-byte CSC heart excerpt opened with h5wasm through the file picker. Both that input and the packed map showed 49.7% nonzero TTN values. The packed TTN column has 241,824 nonzero entries.
-- The served version initially reads 3,889,072 bytes of positions and 486,134 bytes of group codes. Other fields, genes and maps load on demand. The offline build uses local script files to avoid file-origin fetch restrictions. A direct file launch, gene lookup and local H5AD import made no HTTP requests.
+- The served version initially reads 5,833,608 bytes of 3D positions and 486,134 bytes of group codes. Other fields, genes and maps load on demand. The offline build uses local script files to avoid file-origin fetch restrictions. A direct file launch, gene lookup and local H5AD import made no HTTP requests.
 - The suite checks dense, compressed CSR and CSC HDF5 fixtures, fixed-width labels and CSV IDs in a Zarr 2 directory, and a numeric Zarr 3 map. A fixed-width string fixture caught a reader that treated an iterable as a numeric array and merged two groups. The corrected reader keeps the two selected IDs and associated values.
 - A browser check of the lung dataset host found cross-origin range reads blocked. The catalog therefore ships repacked map files. All 52 coordinate and group arrays match the upstream checksums. This does not verify full-matrix loading for every publisher file.
 - Desktop and phone-width screenshots were inspected. A separate screenshot review flagged the hidden mobile legend, the gene limit and map-only data. The UI now names the mobile drawer, shows the search count and links map-only views to their full datasets.
