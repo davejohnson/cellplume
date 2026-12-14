@@ -5,7 +5,7 @@ import { serveRenderModules } from './render-modules.js'
 test('switches between priority and blended maps, retaining the selection and linked views', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/explore.html')
   const engine = page.locator('.engine')
   await expect(engine).toHaveText('WebGPU')
   await page.locator('.group').first().click()
@@ -26,7 +26,7 @@ test('switches between priority and blended maps, retaining the selection and li
 })
 
 test('exports the WebGPU point layer at double resolution', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/explore.html')
   await expect(page.locator('.engine')).toHaveText('WebGPU')
   await page.locator('#export').click()
   const download = page.waitForEvent('download')
@@ -38,7 +38,7 @@ test('exports the WebGPU point layer at double resolution', async ({ page }) => 
 
 test('a browser without WebGPU can select heart cells with WebGL', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
-  await page.goto('/')
+  await page.goto('/explore.html')
   await expect(page.locator('.engine')).toHaveText('WebGL 2')
   await expect(page.locator('#blend')).toBeHidden()
   await page.locator('.group').first().click()
@@ -47,7 +47,7 @@ test('a browser without WebGPU can select heart cells with WebGL', async ({ page
 })
 
 test('a GPU error restores the same selection on the WebGL map', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/explore.html')
   await expect(page.locator('.engine')).toHaveText('WebGPU')
   await page.locator('.group').first().click()
   await page.locator('canvas.grid:visible').evaluate(async (canvas) => {
@@ -67,7 +67,7 @@ test('higher intensity wins a pixel, with deterministic ties, even after a cache
   page
 }) => {
   await serveRenderModules(page)
-  await page.goto('/')
+  await page.goto('/explore.html')
   const pixels = await page.evaluate(async () => {
     const { createGridRenderer, initWebGPU } = await import('/bench/webgpu.js')
     const { pixelReader } = await import('/bench/readback.js')

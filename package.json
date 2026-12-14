@@ -1,11 +1,11 @@
 {
-  "name": "cellglass-web",
+  "name": "cellplume",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node tools/notices.js && vite",
-    "build": "node tools/notices.js && vite build",
+    "dev": "node tools/notices.js && node tools/preview.js && vite",
+    "build": "node tools/notices.js && node tools/preview.js && vite build",
     "preview": "vite preview",
     "test": "npm run build && npm run offline && npm run test:unit && npm run test:browser",
     "test:browser": "playwright test",

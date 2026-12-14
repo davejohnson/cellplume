@@ -23,7 +23,7 @@ test('measure full draws and cached pans at 1920 × 1440 with a GPU readback', a
   }
   expect(crc32(readFileSync('public/heart/map0.bin'))).toBe(4089730386)
   expect(crc32(Float32Array.from(readFileSync('public/heart/field0.bin')))).toBe(1139091282)
-  await page.goto('/')
+  await page.goto('/explore.html')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   const stats = await page.evaluate(async (clustered) => {
     const { createRenderer } = await import('/bench/renderer.js')

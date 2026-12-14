@@ -13,11 +13,12 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: { exclude: ['h5wasm'] },
     build: {
       target: 'es2022',
+      rollupOptions: { input: ['index.html', 'explore.html'] },
       ...(local && {
         outDir: 'offline',
         assetsInlineLimit: 64000,
         copyPublicDir: false,
-        rollupOptions: { output: { format: 'iife', inlineDynamicImports: true } }
+        rollupOptions: { input: 'explore.html', output: { format: 'iife', inlineDynamicImports: true } }
       })
     }
   }

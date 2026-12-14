@@ -1,0 +1,151 @@
+@font-face {
+  font-family: Inter;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --mint: #63e5c6;
+  --line: #2c3038;
+  --soft: #aeb7c4;
+  background: #101216;
+  color: #f6f8fc;
+  font: 16px/1.55 Inter, system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body, figure, h1, h2, p { margin: 0 }
+a { color: inherit; text-decoration: none }
+a:hover { color: var(--mint) }
+:focus-visible { outline: 3px solid #99baff; outline-offset: 5px }
+.wrap { width: min(88%, 1200px); margin-inline: auto }
+header { border-bottom: 1px solid var(--line) }
+.bar, .wordmark, nav, figcaption, .switch, .launch {
+  display: flex;
+  align-items: center;
+}
+.bar, figcaption { justify-content: space-between; gap: 1rem }
+.bar { height: 82px; color: #cbd1dc; font-size: 14px; font-weight: 500 }
+.wordmark { gap: 10px; font-size: 23px; color: white; font-weight: 650; letter-spacing: -1px }
+nav { gap: 34px }
+nav span, .more span { margin-left: 3px }
+.hero {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  align-items: center;
+  padding: clamp(36px, 5vw, 76px) 0 clamp(64px, 6vw, 90px);
+}
+.intro { padding-bottom: 10px }
+h1 { font-size: clamp(52px, 6.1vw, 87px); letter-spacing: -.068em; line-height: 1.015; font-weight: 610 }
+em { color: var(--mint); font: italic 1.11em/1.02 Georgia, 'Times New Roman', serif; letter-spacing: -.055em }
+.intro p { color: #c1c9d5; font-size: clamp(16px, 1.35vw, 19px); max-width: min(435px, 94%); margin: 26px 0 32px }
+.launch {
+  background: var(--mint);
+  border-radius: 9px;
+  width: fit-content;
+  padding: 13px 21px;
+  gap: 26px;
+  font-weight: 650;
+  color: #0b2722;
+}
+.launch:hover { color: #061a16; background: #94f8dd }
+.launch span { font-size: 23px; line-height: 1 }
+.intro .note { font-size: 14px; color: var(--soft); max-width: min(355px, 92%); margin: 18px 0 0 }
+figure { position: relative; width: 100%; max-width: 620px; justify-self: end }
+.plot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.09;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.plot::before {
+  content: '';
+  position: absolute;
+  inset: -4% -3%;
+  background: radial-gradient(#59647070 0.85px, transparent 1px) center/19px 19px;
+  mask-image: radial-gradient(ellipse, black 43%, transparent 75%);
+  z-index: -1;
+}
+.plot canvas, .plot svg { position: absolute; width: 100%; display: block }
+.plot svg { font-size: 14px; fill: #f0f4fb; font-weight: 510 }
+.plot path { stroke: #87919f; stroke-width: 1; fill: none }
+.plot circle { stroke: #101216; stroke-width: 1.5 }
+.plot:has(p:not([hidden])) svg { display: none }
+.plot p { color: var(--soft); text-align: center; max-width: 24em }
+figcaption { margin-top: 21px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 560 }
+small { display: block; font-size: 12px; color: var(--soft); font-weight: 420 }
+.switch { border-radius: 9px; background: #1c2027; padding: 4px }
+.switch button {
+  cursor: pointer;
+  padding: 8px 13px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #c5cdd7;
+  font: 540 13px Inter, system-ui, sans-serif;
+}
+.switch button:enabled:hover { color: white }
+.switch button[aria-pressed=true] { background: #304943; color: #89f5df }
+.legend { position: absolute; bottom: -35px; width: 100%; text-align: right; color: var(--soft); font-size: 12px }
+.legend i {
+  display: inline-block;
+  width: 110px;
+  margin: 0 6px;
+  height: 7px;
+  background: linear-gradient(to right, #323849, #5656ab, #3c95ce, #38d1b3, #eafa73, #ffb453);
+  border-radius: 3px;
+}
+#performance { background: #15181e; border-block: 1px solid var(--line); padding: clamp(50px, 6vw, 92px) 0 }
+#performance .wrap { max-width: 980px }
+h2 { font-size: clamp(32px, 3.6vw, 50px); font-weight: 580; letter-spacing: -.055em; line-height: 1.12 }
+#performance p { margin: 20px 0; font-size: 18px; max-width: 760px; color: #c8cfda }
+strong { font-weight: 590; color: #fff; white-space: nowrap }
+table { width: 100%; font-variant-numeric: tabular-nums; border-collapse: collapse }
+caption { text-align: left; font-size: 14px; margin: 26px 0 14px; color: var(--soft) }
+th, td { font-weight: 520; padding: 17px 0; text-align: right; border-bottom: 1px solid #333942 }
+th:first-child { text-align: left }
+thead th { color: #c9cfd9; font-size: 14px }
+tr > :nth-child(2), .more { color: var(--mint) }
+td { width: 19%; font-size: 20px }
+td[aria-label] { color: #9299a4 }
+table small { display: inline; margin-left: 8px; font-size: 14px }
+#performance .method { font-size: 14px; color: var(--soft); margin: 24px 0 15px }
+.more { font-size: 14px }
+.more:hover { text-decoration: underline }
+footer .wordmark { font-size: 18px }
+@media (max-width: 980px) {
+  .wrap { width: 91% }
+  figcaption { flex-direction: column; text-align: center; gap: 10px }
+  .legend { text-align: center }
+  table small { display: block; margin: 0; font-size: 12px }
+}
+@media (max-width: 760px) {
+  .wrap { width: 89% }
+  .bar { height: 66px; font-size: 13px }
+  nav { gap: 17px }
+  .wordmark { font-size: 19px; gap: 6px }
+  .wordmark img { width: 27px; height: 27px }
+  .hero { grid-template-columns: 1fr; padding-top: 48px; gap: 25px }
+  h1 { font-size: clamp(48px, 12vw, 68px) }
+  .intro p { margin: 19px 0 22px; max-width: 440px }
+  .intro .note { max-width: 370px; font-size: 13px }
+  figure { justify-self: center; max-width: 480px }
+  .plot svg { font-size: 19px }
+  figcaption { margin-top: 12px; padding-top: 14px }
+  .switch button { padding: 12px 18px }
+  #performance p { font-size: 16px }
+  td { font-size: 16px }
+  th, td { padding: 12px 2px; font-size: 14px }
+  thead th { font-size: 12px; line-height: 1.3 }
+  tr > :not(:first-child) { width: 20% }
+  small, table small { font-size: 11px }
+  footer.bar { height: 90px; flex-wrap: wrap; gap: 4px }
+}
+@media (max-width: 390px) {
+  nav { gap: 10px }
+  .bar { gap: 6px; font-size: 12px }
+  .wordmark { font-size: 17px }
+  .wordmark img { width: 22px }
+}

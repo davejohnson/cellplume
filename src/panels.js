@@ -93,7 +93,7 @@ async function catalog(preview) {
 }
 
 export function showHelp() {
-  const body = modal('Using Cellglass')
+  const body = modal('Using Cellplume')
   for (const [key, detail] of [
     [
       'Find a gene',
@@ -134,11 +134,11 @@ export function showDetails(meta) {
       ),
       el(
         'p',
-        'This Cellglass excerpt includes all positions, 24 expression columns, selected annotations and sequential IDs. Values and coordinates were repacked for browser access.'
+        'This heart atlas excerpt includes all positions, 24 expression columns, selected annotations and sequential IDs. Values and coordinates were repacked for browser access.'
       ),
       link('Publication', 'https://doi.org/10.1038/s41586-020-2797-4'),
       link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'),
-      link('Original Cellglass project', 'https://github.com/arshamg/cellglass')
+      link('Source of the heart excerpt', 'https://github.com/arshamg/cellglass')
     )
   else if (meta.entry)
     body.append(

@@ -1,6 +1,6 @@
 # Credits
 
-Cellglass Web is an independent browser implementation inspired by
+Cellplume is an independent browser implementation inspired by
 [Arsham Ghahramani’s Cellglass](https://github.com/arshamg/cellglass/tree/2581c408c0b3da45ec09e572ef5c5b996718e5d0).
 The original project supplied the heart excerpt, dataset locations, HDF5 chunk
 offsets, category labels and reference checksums. No endorsement is implied.

@@ -5,251 +5,79 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#101216" />
     <meta name="referrer" content="no-referrer" />
-    <title>Cellglass · Gene expression explorer</title>
+    <title>Cellplume · Explore single-cell gene expression</title>
+    <meta name="description" content="Compare single-cell gene expression in your browser. Explore the adult heart atlas, browse 52 public maps or open your own H5AD and Zarr files locally." />
     <link rel="icon" href="./mark.svg" />
-    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/home.css" />
   </head>
   <body>
     <header>
-      <div class="brand"><img src="./mark.svg" width="33" height="33" alt="" />Cellglass</div>
-      <button id="dataset" class="plain" title="Choose a dataset">
-        <i data-icon="Database"></i><span>Adult human heart</span><i data-icon="ChevronDown"></i>
-      </button>
-      <div id="finder">
-        <label class="search"
-          ><i data-icon="Search"></i
-          ><input
-            id="search"
-            type="search"
-            autocomplete="off"
-            placeholder="Search genes…"
-            aria-label="Search genes"
-            aria-controls="results"
-          /><kbd id="shortcut">⌘ F</kbd></label
-        >
-        <button id="matrix" hidden><i data-icon="Dna"></i>Map only · Get gene data</button>
-        <div id="results" class="pop" hidden></div>
+      <div class="wrap bar">
+        <a class="wordmark" href="./"><img src="./mark.svg" alt="" width="34" height="34" />Cellplume</a>
+        <nav aria-label="Main">
+          <a href="#performance">Performance</a>
+          <a href="https://github.com/davejohnson/cellplume">GitHub <span aria-hidden="true">↗</span></a>
+        </nav>
       </div>
-      <button id="open" aria-label="Open dataset"><i data-icon="FolderOpen"></i><span>Open</span></button>
-      <button id="export" aria-label="Export" class="primary">
-        <i data-icon="Download"></i><span>Export</span><i data-icon="ChevronDown"></i>
-      </button>
-      <button
-        id="help"
-        class="plain icon"
-        aria-label="Help and keyboard shortcuts"
-        title="Help and keyboard shortcuts"
-      >
-        <i data-icon="CircleQuestionMark"></i>
-      </button>
     </header>
-    <div id="workspace">
-      <aside>
-        <section id="color">
-          <div class="row">
-            <h2><i data-icon="Palette"></i>Color by</h2>
-            <button id="collapse" class="icon plain" title="Hide controls" aria-label="Hide controls">
-              <i data-icon="PanelLeftClose"></i>
-            </button>
+    <main>
+      <section class="wrap hero" aria-labelledby="intro">
+        <div class="intro">
+          <h1 id="intro">Explore gene<br />expression,<br /><em>cell by cell.</em></h1>
+          <p>See which cells express a gene, compare groups side by side, and explore millions of cells in 2D or 3D. It all runs in your browser.</p>
+          <a class="launch" href="./explore.html">Open explorer <span aria-hidden="true">→</span></a>
+          <p class="note">Start with the human heart atlas or open your own H5AD or Zarr files. Your files stay on your device.</p>
+        </div>
+        <figure>
+          <div class="plot">
+            <canvas width="1200" height="1200" role="img" aria-label="Sample of the adult heart UMAP colored by cell type"></canvas>
+            <svg viewBox="0 0 600 600" aria-hidden="true">
+              <path d="M278 101l-52 -52H111 M497 120l-32 -71H566 M452 478l-100 -68H152" />
+              <g><circle cx="278" cy="101" r="4"/><circle cx="497" cy="120" r="4"/><circle cx="452" cy="478" r="4"/></g>
+              <text x="111" y="39">Fibroblast</text>
+              <text x="566" y="39" text-anchor="end">Pericyte</text>
+              <text x="152" y="400">Ventricular myocyte</text>
+            </svg>
+            <p role="status">Loading heart map…</p>
           </div>
-          <div class="select"><select id="annotation" aria-label="Color by"></select></div>
-          <div id="geneInfo" hidden>
-            <div class="row">
-              <button
-                class="plain"
-                id="geneName"
-                aria-label="Zoom to gene expression"
-                title="Zoom to gene expression"
-              ></button
-              ><button id="pin"></button>
+          <figcaption>
+            <div>Adult human heart <small>UMAP · 40,512 of 486,134 cells</small></div>
+            <div class="switch" role="group" aria-label="Color heart map by">
+              <button aria-pressed="true" disabled>Cell type</button>
+              <button aria-pressed="false" disabled>TTN</button>
+              <button aria-pressed="false" disabled>PECAM1</button>
             </div>
-            <div class="select" id="layerBox" hidden>
-              <select id="layer" aria-label="Expression layer"></select>
-            </div>
+          </figcaption>
+          <div class="legend" hidden>Low expression <i></i> High expression</div>
+        </figure>
+      </section>
+      <section id="performance" aria-labelledby="speed">
+        <div class="wrap">
+          <h2 id="speed">Rendering performance</h2>
+          <p>On an Apple M3 Pro, Cellplume redrew the heart map in <strong>1.1 ms</strong> and 10 million simulated points in clusters in <strong>2.6 ms</strong> using WebGPU.</p>
+          <div class="results">
+            <table>
+              <caption>Median full redraw in milliseconds. Lower is faster. The browser waits for a pixel readback. Native Metal stops timing when the GPU finishes.</caption>
+              <thead>
+                <tr><th scope="col">Map</th><th scope="col">WebGPU</th><th scope="col">WebGL 2</th><th scope="col">Native Metal</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Heart <small>486,134 cells</small></th><td>1.1</td><td>2.2</td><td>1.79</td></tr>
+                <tr><th scope="row">Lung <small>2,282,447 cells</small></th><td>1.4</td><td>11.8</td><td aria-label="Not measured">—</td></tr>
+                <tr><th scope="row">Clustered <small>10 million simulated points</small></th><td>2.6</td><td>53.8</td><td>2.02</td></tr>
+                <tr><th scope="row">Uniform <small>10 million simulated points</small></th><td>5.2</td><td>52.8</td><td aria-label="Not measured">—</td></tr>
+              </tbody>
+            </table>
           </div>
-          <div id="scale" hidden>
-            <div class="gradient"></div>
-            <div class="row numbers"><span id="min"></span><span id="max"></span></div>
-            <div class="row">
-              <button id="fraction" title="Select nonzero cells"></button
-              ><label><input id="log" type="checkbox" checked /> Log scale</label>
-            </div>
-          </div>
-          <div id="pins" hidden></div>
-        </section>
-        <section id="legend">
-          <div class="row" id="groupHeader">
-            <h3 id="groupTitle">Cell types</h3>
-            <button class="icon plain" id="filterButton" title="Find a group" aria-label="Find a group">
-              <i data-icon="Search"></i>
-            </button>
-            <button class="icon plain" id="sortButton" title="Sort by name" aria-label="Sort groups">
-              <i data-icon="ArrowDownWideNarrow"></i>
-            </button>
-          </div>
-          <input type="search" id="filter" placeholder="Filter groups…" aria-label="Filter groups" hidden />
-          <div id="groups"></div>
-        </section>
-        <section id="display">
-          <div class="row">
-            <h2><i data-icon="SlidersHorizontal"></i>Display</h2>
-            <button id="resetDisplay" class="icon plain" title="Reset display" aria-label="Reset display">
-              <i data-icon="RotateCcw"></i>
-            </button>
-          </div>
-          <label
-            >Point size<input id="size" type="range" min=".5" max="6" step=".1" value="1.8" /><output
-              for="size"
-            ></output
-          ></label>
-          <label
-            >Opacity<input id="opacity" type="range" min="5" max="100" value="80" /><output
-              for="opacity"
-            ></output
-          ></label>
-          <label class="row">Group labels<input type="checkbox" id="labels" role="switch" checked /></label>
-          <label
-            class="row"
-            id="blendControl"
-            hidden
-            title="WebGPU shows one cell per pixel. Turn on blending to draw overlapping cells in WebGL."
-            >Blend overlapping cells<input type="checkbox" role="switch" id="blend"
-          /></label>
-        </section>
-      </aside>
-      <main>
-        <div id="maps">
-          <div class="view">
-            <canvas id="map" tabindex="0" aria-label="Interactive cell map"></canvas>
-            <canvas class="grid" hidden aria-hidden="true"></canvas>
-            <div class="captions"></div>
-            <span class="marker" aria-hidden="true" hidden></span>
-            <span class="viewName" hidden></span>
-          </div>
-          <div class="view" hidden>
-            <canvas id="pair" tabindex="0" aria-label="Linked gene map"></canvas>
-            <canvas class="grid" hidden aria-hidden="true"></canvas>
-            <div class="captions"></div>
-            <span class="marker" aria-hidden="true" hidden></span>
-            <span class="viewName"></span>
-          </div>
+          <p class="method">All three renderers ran on the same Mac at 1,920 × 1,440 pixels. The browser tests used Chromium 153. WebGPU chooses one cell per pixel, while WebGL 2 blends overlapping cells. Each result is the median of three runs and excludes file loading and display time. Dashes mark unmeasured cases.</p>
+          <a class="more" href="https://github.com/davejohnson/cellplume/blob/main/docs/verification.md">See the method, pan and zoom timings <span aria-hidden="true">↗</span></a>
         </div>
-        <svg id="brush" aria-hidden="true"><polygon /></svg>
-        <div class="top tools">
-          <button id="expand" class="icon" title="Show controls" aria-label="Show controls">
-            <i data-icon="PanelLeftOpen"></i><span>Cell types</span>
-          </button>
-          <div class="select" id="layout">
-            <i data-icon="ChartScatter"></i
-            ><select id="embedding" aria-label="Embedding"></select>
-          </div>
-          <div class="cluster" id="dimensions">
-            <button id="flat" aria-pressed="true">2D</button
-            ><button id="space" aria-pressed="false">3D</button>
-          </div>
-          <button id="vr" title="Enter VR">
-            <svg
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-            >
-              <path
-                d="M5 5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-2a4 4 0 0 1-3-1.5l-1-1a1.5 1.5 0 0 0-2 0l-1 1A4 4 0 0 1 7 19H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z"
-              />
-              <circle cx="7.5" cy="12" r="1.6" />
-              <circle cx="16.5" cy="12" r="1.6" /></svg
-            >VR
-          </button>
-          <div class="grow"></div>
-          <button id="compare" aria-label="Compare" title="Compare a gene with the annotation map">
-            <i data-icon="Columns2"></i><span>Compare</span>
-          </button>
-          <div class="cluster" id="modes">
-            <button
-              class="icon"
-              data-mode="move"
-              title="Pan or rotate"
-              aria-label="Pan or rotate"
-              aria-pressed="true"
-            >
-              <i data-icon="Hand"></i>
-            </button>
-            <button
-              class="icon"
-              data-mode="rectangle"
-              title="Box select (Shift + drag)"
-              aria-label="Box select"
-            >
-              <i data-icon="SquareDashed"></i>
-            </button>
-            <button class="icon" data-mode="lasso" title="Lasso (Alt + drag)" aria-label="Lasso">
-              <i data-icon="Lasso"></i>
-            </button>
-          </div>
-          <button class="icon" id="fullscreen" title="Fullscreen" aria-label="Fullscreen">
-            <i data-icon="Maximize"></i>
-          </button>
-        </div>
-        <div id="selection" class="tools" hidden>
-          <strong id="selected"></strong>
-          <div class="select">
-            <select id="operation" aria-label="Combine selections">
-              <option value="replace">Replace</option>
-              <option value="add">Add</option>
-              <option value="intersect">Intersect</option>
-              <option value="subtract">Subtract</option>
-            </select>
-          </div>
-          <button id="frame" class="icon" aria-label="Fit selection" title="Fit selection">
-            <i data-icon="Focus"></i>
-          </button>
-          <button id="invert" class="icon" aria-label="Invert selection" title="Invert selection">
-            <i data-icon="Blend"></i>
-          </button>
-          <button id="clear" class="icon" aria-label="Clear selection" title="Clear selection">
-            <i data-icon="X"></i>
-          </button>
-        </div>
-        <div id="inspect" class="pop" hidden></div>
-        <div id="axes"><svg width="110" height="94" aria-hidden="true"></svg></div>
-        <div id="hint"></div>
-        <div class="bottom tools">
-          <div class="cluster">
-            <button id="out" class="icon" title="Zoom out" aria-label="Zoom out">
-              <i data-icon="Minus"></i></button
-            ><button id="zoom" title="Reset view">100%</button
-            ><button id="in" class="icon" title="Zoom in" aria-label="Zoom in">
-              <i data-icon="Plus"></i>
-            </button>
-          </div>
-          <button id="fit" class="icon" title="Fit map" aria-label="Fit map"><i data-icon="Scan"></i></button>
-        </div>
-        <div id="loading" role="status">Opening heart atlas…</div>
-      </main>
-    </div>
-    <footer>
-      <span><i data-icon="CircleDot"></i><b id="count"></b> cells</span>
-      <span><i data-icon="Dna"></i><b id="genes"></b> genes</span>
-      <span id="selectedCount"></span>
-      <div class="grow"></div>
-      <button id="details" class="plain"><i data-icon="Info"></i>Dataset details</button>
-      <span class="engine"><i></i><span id="engine"></span></span>
+      </section>
+    </main>
+    <footer class="wrap bar">
+      <a class="wordmark" href="./"><img src="./mark.svg" alt="" width="26" height="26" />Cellplume</a>
+      <a href="./notices.txt">Data credits and licenses</a>
     </footer>
-    <dialog id="dialog">
-      <div class="row">
-        <h1></h1>
-        <button class="icon plain" id="dismiss" aria-label="Close"><i data-icon="X"></i></button>
-      </div>
-      <div id="content"></div>
-    </dialog>
-    <div id="error" role="alert" hidden>
-      <span></span><button class="icon plain" aria-label="Dismiss error"><i data-icon="X"></i></button>
-    </div>
-    <input hidden type="file" accept=".h5ad,.h5,.hdf5" id="file" />
-    <input hidden type="file" webkitdirectory id="folder" />
-    <script type="module" src="./src/app.js"></script>
+    <script type="module" src="./src/home.js"></script>
   </body>
 </html>

@@ -238,6 +238,8 @@ header {
   z-index: 4;
 }
 .brand {
+  color: var(--ink);
+  text-decoration: none;
   font-size: 21px;
   font-weight: 650;
   letter-spacing: -0.9px;

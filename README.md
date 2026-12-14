@@ -1,10 +1,12 @@
-# Cellglass Web
+# Cellplume
 
 Explore single-cell expression locally in your browser. WebGPU accelerates dense 2D maps. WebGL 2 handles 3D, VR and browsers without WebGPU. Search for **TTN** in the adult heart map and choose **Compare** to see which groups express it. The two maps pan and zoom together.
 
 ![Adult human heart cell types alongside TTN expression](docs/compare.png)
 
 ## Open it
+
+[Visit Cellplume](https://davejohnson.github.io/cellplume/) or [open the explorer directly](https://davejohnson.github.io/cellplume/explore.html).
 
 If you have the portable folder, open **offline/index.html** in Chrome. Keep its assets together. There is no server, account or installation. If you have the source checkout, use the Node version in `.nvmrc` to create the folder once.
 

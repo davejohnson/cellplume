@@ -1,6 +1,7 @@
-import { readFile, writeFile, copyFile, readdir, mkdir } from 'node:fs/promises'
+import { readFile, writeFile, copyFile, rename, readdir, mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
+await rename('offline/explore.html', 'offline/index.html')
 const index = await readFile('offline/index.html', 'utf8')
 await writeFile(
   'offline/index.html',

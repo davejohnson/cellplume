@@ -30,6 +30,8 @@ import {
   showSummary
 } from './panels.js'
 
+if (import.meta.env.MODE !== 'offline') document.querySelector('.brand').href = './'
+
 let state, pending, queued, immersive, zoomTimer, motion
 const views = [...document.querySelectorAll('.view')].map((node) => ({
   node,
@@ -850,7 +852,7 @@ $('export').onclick = () =>
       const output = drawView(view, 2)
       const blob = await new Promise((resolve) => output.toBlob(resolve))
       if (!blob) throw Error('Could not encode this image.')
-      save('cellglass.png', blob)
+      save('cellplume.png', blob)
     } finally {
       redraw()
     }

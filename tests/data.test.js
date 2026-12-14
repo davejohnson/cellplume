@@ -29,7 +29,7 @@ test('unknown categories remain distinct from the first label', () => {
 })
 test('dense, compressed CSR and CSC return the same rows including zeros and duplicates', async (t) => {
   await h5.ready
-  const dir = await mkdtemp(join(tmpdir(), 'cellglass-fixture-'))
+  const dir = await mkdtemp(join(tmpdir(), 'cellplume-fixture-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const file = new h5.File(join(dir, 'sparse.h5ad'), 'w')
   t.after(() => file.close())

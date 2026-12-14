@@ -3,7 +3,7 @@ import { serveRenderModules } from './render-modules.js'
 
 test('a zoom settles to a fresh render and a cached translation keeps the same pixels', async ({ page }) => {
   await serveRenderModules(page)
-  await page.goto('/')
+  await page.goto('/explore.html')
   const result = await page.evaluate(async () => {
     const { createRenderer } = await import('/bench/renderer.js')
     const { fit } = await import('/bench/camera.js')

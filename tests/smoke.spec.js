@@ -3,7 +3,7 @@ import { localHeart, zarrFixture, zarr3Fixture } from './fixtures.js'
 import { readFile } from 'node:fs/promises'
 
 test('opens the saved map and searches genes', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/explore.html')
   await expect(page.locator('#loading')).toBeHidden()
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.screenshot({ path: 'test-results/desktop.png' })
@@ -21,7 +21,7 @@ test('opens the saved map and searches genes', async ({ page }) => {
 })
 
 test('reads local H5AD using the same heart data', async ({ page }, info) => {
-  await page.goto('/')
+  await page.goto('/explore.html')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page
     .locator('#file')
@@ -35,7 +35,7 @@ test('reads local H5AD using the same heart data', async ({ page }, info) => {
 })
 
 test('opens the full lung map with no expression matrix', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/explore.html')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.locator('#dataset').click()
   await page.getByText('Browse public datasets').click()
@@ -50,7 +50,7 @@ test('opens the full lung map with no expression matrix', async ({ page }) => {
 test('opens a local Zarr directory and exports selected expression with original IDs', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/explore.html')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.locator('#folder').setInputFiles(await zarrFixture(info.outputPath('example.zarr')))
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '3')
@@ -67,7 +67,7 @@ test('opens a local Zarr directory and exports selected expression with original
 })
 
 test('a failed open preserves the prior view and the ability to search', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/explore.html')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page
     .locator('#file')
@@ -86,7 +86,7 @@ test('a failed open preserves the prior view and the ability to search', async (
 test('select, undo, redo and frame a group, then switch to PCA and export a point image', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/explore.html')
   await page.locator('.group').first().click()
   await expect(page.locator('#selected')).toHaveText('125,289 selected')
   await page.keyboard.press('Control+z')
@@ -134,7 +134,7 @@ test('direct file launch opens the heart map and reads a local H5AD with no serv
 })
 
 test('Zarr 3 map-only data displays stored numeric annotation values', async ({ page }, info) => {
-  await page.goto('/')
+  await page.goto('/explore.html')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.locator('#folder').setInputFiles(await zarr3Fixture(info.outputPath('v3.zarr')))
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '4')

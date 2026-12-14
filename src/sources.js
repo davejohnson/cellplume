@@ -129,7 +129,7 @@ function readLocal(path) {
     script.src = path + '.js'
     script.onerror = () => {
       script.remove()
-      reject(Error('Missing offline data. Keep the entire Cellglass folder together.'))
+      reject(Error('Missing offline data. Keep the entire Cellplume folder together.'))
     }
     script.onload = () => {
       script.remove()
