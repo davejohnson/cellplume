@@ -5,3 +5,4 @@ playwright-report/
 .DS_Store
 public/notices.txt
 offline/
+scale10000000.bin
