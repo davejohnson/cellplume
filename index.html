@@ -54,10 +54,10 @@
       <section id="performance" aria-labelledby="speed">
         <div class="wrap">
           <h2 id="speed">Rendering performance</h2>
-          <p>On an Apple M3 Pro, Cellplume redrew the heart map in <strong>1.1 ms</strong> and 10 million simulated points in clusters in <strong>2.6 ms</strong> using WebGPU.</p>
+          <p>On an Apple M3 Pro, Cellplume redrew the 2D heart map in <strong>1.1 ms</strong> and 10 million simulated points in clusters in <strong>2.6 ms</strong> using WebGPU.</p>
           <div class="results">
             <table>
-              <caption>Median full redraw in milliseconds. Lower is faster. The browser waits for a pixel readback. Native Metal stops timing when the GPU finishes.</caption>
+              <caption>Median full redraw of 2D maps in milliseconds. Lower is faster. The browser waits for a pixel readback. Native Metal stops timing when the GPU finishes.</caption>
               <thead>
                 <tr><th scope="col">Map</th><th scope="col">WebGPU</th><th scope="col">WebGL 2</th><th scope="col">Native Metal</th></tr>
               </thead>

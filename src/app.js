@@ -93,8 +93,9 @@ function open(make) {
     const source = await make()
     const { meta } = source
     try {
-      const [points, field] = await Promise.all([source.map(0), source.field(0), gpuReady])
-      const dims = meta.maps[0].dims
+      const map = Math.max(0, meta.maps.findIndex((m) => m.dims === 3))
+      const [points, field] = await Promise.all([source.map(map), source.field(0), gpuReady])
+      const dims = meta.maps[map].dims
       if (points.length !== meta.n * dims || field.values.length !== meta.n)
         throw Error('Incomplete atlas data.')
       const camera = fit(points, dims)
@@ -111,7 +112,7 @@ function open(make) {
         groups,
         camera,
         paint,
-        map: 0,
+        map,
         annotation: 0,
         depth: dims === 3,
         mode: 'move',
@@ -705,7 +706,9 @@ $('embedding').onchange = (e) => {
   } else chooseMap(index, state.meta.maps[index].dims === 3)
 }
 $('flat').onclick = () => {
-  if (state.depth) chooseMap(state.map, false)
+  if (!state.depth) return
+  const map = state.meta.maps.findIndex((m) => m.dims === 2)
+  chooseMap(map < 0 ? state.map : map, false)
 }
 $('space').onclick = () => {
   if (!state.depth)

@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test'
 
+async function useUMAP(page) {
+  await page.locator('#flat').click()
+  await expect(page.locator('#embedding option:checked')).toHaveText('UMAP')
+}
+
 test('pin and compare gene summaries and select nonzero cells', async ({ page }) => {
   await page.goto('/explore.html')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
@@ -20,6 +25,7 @@ test('pin and compare gene summaries and select nonzero cells', async ({ page })
 })
 test('drag a box to select and clear, and wheel to zoom', async ({ page }) => {
   await page.goto('/explore.html')
+  await useUMAP(page)
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.getByRole('button', { name: 'Box select' }).click()
   await page.mouse.move(680, 125)
@@ -35,6 +41,7 @@ test('drag a box to select and clear, and wheel to zoom', async ({ page }) => {
 
 test('inspect a cell, open its gene profile, then plot two expression columns', async ({ page }) => {
   await page.goto('/explore.html')
+  await useUMAP(page)
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   // The cluster label is clickable. Inspect a point just above it.
   await page.mouse.click(850, 165)
@@ -82,6 +89,7 @@ test('mobile controls are visible and a nonmatching gene search is recoverable',
 
 test('map labels and group rows zoom to the cluster while keeping every selected cell', async ({ page }) => {
   await page.goto('/explore.html')
+  await useUMAP(page)
   const label = page.locator('button.caption').filter({ hasText: 'Fibroblast' })
   await label.click()
   await expect(page.locator('#zoom')).toHaveText('300%')
@@ -103,6 +111,7 @@ test('map labels and group rows zoom to the cluster while keeping every selected
 test('gene focus follows TTN in both linked maps without selecting or filtering rows', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/explore.html')
+  await useUMAP(page)
   await page.locator('#compare').click()
   await expect(page.locator('#pair')).toBeVisible()
   await expect(page.locator('#zoom')).toHaveText('100%')
@@ -120,10 +129,11 @@ test('gene focus follows TTN in both linked maps without selecting or filtering 
   await expect(page.locator('#zoom')).toHaveText('100%')
 })
 
-async function openWithPausedClock(page) {
+async function openWithPausedClock(page, flat = false) {
   await page.clock.install({ time: new Date('2026-12-14T12:00:00Z') })
   await page.goto('/explore.html')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
+  if (flat) await useUMAP(page)
   await page.clock.pauseAt(new Date('2026-12-14T12:01:00Z'))
 }
 
@@ -150,7 +160,7 @@ test('drag and Fit map each cancel an in-progress zoom without a late jump', asy
 })
 
 test('switching genes pulls back to the overview and restores the same detail', async ({ page }) => {
-  await openWithPausedClock(page)
+  await openWithPausedClock(page, true)
   const zoom = page.locator('#zoom')
   async function choose(name) {
     await page.locator('#search').fill(name)
@@ -188,7 +198,7 @@ test('switching genes pulls back to the overview and restores the same detail', 
 })
 
 test('a clicked cell moves straight toward center throughout the zoom out and back', async ({ page }) => {
-  await openWithPausedClock(page)
+  await openWithPausedClock(page, true)
   const map = await page.locator('#map').boundingBox()
   const marker = page.locator('.marker:visible')
   async function sample(ms) {
@@ -234,6 +244,7 @@ test('a clicked cell moves straight toward center throughout the zoom out and ba
 test('clicking a second cell keeps the detail level with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/explore.html')
+  await useUMAP(page)
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.mouse.click(850, 165)
   await expect(page.locator('#zoom')).toHaveText('300%')
