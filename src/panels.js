@@ -97,7 +97,7 @@ export function showHelp() {
   for (const [key, detail] of [
     [
       'Find a gene',
-      'Press / to search. Pick a gene to color cells by its stored values. Return to a grouping with Color by.'
+      'Press / to search. Pick a gene to zoom to the strongest area of positive expression within the current selection or across all cells. Click the gene name to refocus.'
     ],
     [
       'Compare',
@@ -105,11 +105,11 @@ export function showHelp() {
     ],
     [
       'Navigate',
-      'Scroll or pinch to zoom. Drag to pan, or rotate in 3D. Hold Ctrl or ⌘ to pan in 3D. Double-click to fit.'
+      'Click a point to zoom in and inspect it. Scroll or pinch to zoom. Drag to pan or rotate in 3D. Hold Ctrl or ⌘ to pan in 3D. Press 0 or double-click the map to fit.'
     ],
     [
       'Select cells',
-      'Click a group, Shift-drag a box or Alt-drag a lasso. Brushes include every depth. Use the selection menu to combine sets.'
+      'Click a label or group to zoom to its main cluster. Fit selection includes outliers. Shift-drag a box or Alt-drag a lasso to select through every depth.'
     ],
     [
       'Shortcuts',

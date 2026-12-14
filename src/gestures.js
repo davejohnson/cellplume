@@ -16,7 +16,7 @@ export function gestures(canvas, getState, redraw, select, inspect, reset) {
     zoomAt(getState().camera, factor, x - canvas.clientWidth / 2, y - canvas.clientHeight / 2)
     redraw(true)
   }
-  canvas.onwheel = (e) => {
+  canvas.parentElement.onwheel = (e) => {
     e.preventDefault()
     if (getState()) zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), ...local(e))
   }

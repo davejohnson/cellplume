@@ -54,7 +54,15 @@
           </div>
           <div class="select"><select id="annotation" aria-label="Color by"></select></div>
           <div id="geneInfo" hidden>
-            <div class="row"><strong id="geneName"></strong><button id="pin"></button></div>
+            <div class="row">
+              <button
+                class="plain"
+                id="geneName"
+                aria-label="Zoom to gene expression"
+                title="Zoom to gene expression"
+              ></button
+              ><button id="pin"></button>
+            </div>
             <div class="select" id="layerBox" hidden>
               <select id="layer" aria-label="Expression layer"></select>
             </div>
@@ -115,12 +123,14 @@
             <canvas id="map" tabindex="0" aria-label="Interactive cell map"></canvas>
             <canvas class="grid" hidden aria-hidden="true"></canvas>
             <div class="captions"></div>
+            <span class="marker" aria-hidden="true" hidden></span>
             <span class="viewName" hidden></span>
           </div>
           <div class="view" hidden>
             <canvas id="pair" tabindex="0" aria-label="Linked gene map"></canvas>
             <canvas class="grid" hidden aria-hidden="true"></canvas>
             <div class="captions"></div>
+            <span class="marker" aria-hidden="true" hidden></span>
             <span class="viewName"></span>
           </div>
         </div>

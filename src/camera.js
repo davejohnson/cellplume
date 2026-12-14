@@ -15,8 +15,51 @@ export function bounds(points, dims, mask) {
   return { center: hi.map((v, i) => (v + lo[i]) / 2), span }
 }
 
-export function fit(points, dims, mask) {
-  return { ...bounds(points, dims, mask), x: 0, y: 0, zoom: 1, yaw: 0, pitch: 0 }
+export function fit(points, dims) {
+  const home = bounds(points, dims)
+  return { ...home, home, x: 0, y: 0, zoom: 1, yaw: 0, pitch: 0 }
+}
+
+// Fitting every outlier leaves many groups at nearly the full map scale.
+// Look for the most populated neighborhood, or the greatest sum of positive
+// expression, then center on the actual cells there. Include adjacent bins
+// so a cluster split by a grid boundary still counts as one neighborhood.
+export function focusCenter({ points, dims, selection, camera }, values) {
+  const { center, span } = camera.home
+  const side = 12
+  const scale = span.map((v) => side / (v || 1))
+  const plane = side * side
+  const bins = new Float64Array(4 * side ** dims)
+  const bin = (v, axis) =>
+    Math.min(side - 1, Math.max(0, Math.floor((v - center[axis]) * scale[axis] + side / 2)))
+  for (let row = 0, i = 0; i < points.length; row++, i += dims) {
+    if (selection && !selection[row]) continue
+    const weight = values ? values[row] : 1
+    if (!(weight > 0) || !Number.isFinite(weight)) continue
+    const x = points[i],
+      y = points[i + 1],
+      z = dims === 3 ? points[i + 2] : 0
+    const k = 4 * (bin(x, 0) + side * bin(y, 1) + (dims === 3 ? plane * bin(z, 2) : 0))
+    bins[k] += weight
+    bins[k + 1] += x * weight
+    bins[k + 2] += y * weight
+    bins[k + 3] += z * weight
+  }
+  // Sum three neighboring bins along each axis. Walking forward keeps
+  // the two bins ahead untouched until their own window starts.
+  for (let stride = 4; stride < bins.length; stride *= side) {
+    for (let i = 0; i < bins.length; i += 4) {
+      if (Math.floor(i / stride) % side > side - 3) {
+        bins.fill(0, i, i + 4)
+        continue
+      }
+      for (let k = i; k < i + 4; k++) bins[k] += bins[k + stride] + bins[k + 2 * stride]
+    }
+  }
+  let best = 0
+  for (let k = 4; k < bins.length; k += 4) if (bins[k] > bins[best]) best = k
+  const sum = bins[best]
+  return sum ? [bins[best + 1] / sum, bins[best + 2] / sum, bins[best + 3] / sum] : null
 }
 
 export function zoomAt(camera, factor, x, y) {

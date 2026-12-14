@@ -10,6 +10,7 @@ test('opens the saved map and searches genes', async ({ page }) => {
   await page.locator('#search').fill('ttn')
   await page.locator('#search').press('Enter')
   await expect(page.locator('#geneName')).toHaveText('TTN')
+  await expect(page.locator('#zoom')).toHaveText('250%')
   await page.getByRole('button', { name: 'Compare', exact: true }).click()
   await expect(page.locator('#pair')).toBeVisible()
   await page.screenshot({ path: 'test-results/compare.png' })

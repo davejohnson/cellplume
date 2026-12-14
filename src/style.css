@@ -348,6 +348,10 @@ section {
   color: var(--muted);
 }
 #geneName {
+  font-weight: 650;
+  height: 28px;
+  padding: 0;
+  cursor: zoom-in;
   color: white;
   font-size: 15px;
 }
@@ -551,7 +555,29 @@ canvas.grid,
   border-radius: 6px;
   background: #101217d9;
 }
-.caption {
+.caption,
+button.caption:active:not(:disabled) {
+  height: auto;
+  cursor: zoom-in;
+  transform: translate(-50%, -50%);
+}
+#maps:not(.brushing) .caption {
+  pointer-events: auto;
+}
+button.caption:hover {
+  border-color: var(--mint);
+  background: #182727;
+}
+.marker {
+  position: absolute;
+  pointer-events: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #101217,
+    inset 0 0 0 1px #101217;
   transform: translate(-50%, -50%);
 }
 .viewName {

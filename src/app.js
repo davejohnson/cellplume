@@ -14,7 +14,7 @@ import {
   save
 } from './ui.js'
 import { heartSource, fileSource, previewSource, cachedGenes } from './sources.js'
-import { fit, rotation, zoomAt, projector } from './camera.js'
+import { fit, bounds, focusCenter, rotation, zoomAt, projector } from './camera.js'
 import { groupsFor, colors, combine, ramp } from './analysis.js'
 import { createRenderer } from './renderer.js'
 import { createGridRenderer, initWebGPU, supportsGrid } from './webgpu.js'
@@ -30,10 +30,11 @@ import {
   showSummary
 } from './panels.js'
 
-let state, pending, queued, immersive, zoomTimer
+let state, pending, queued, immersive, zoomTimer, motion
 const views = [...document.querySelectorAll('.view')].map((node) => ({
   node,
   canvas: node.querySelector('canvas'),
+  marker: node.querySelector('.marker'),
   grid: node.querySelector('.grid'),
   captions: node.querySelector('.captions'),
   label: node.querySelector('.viewName')
@@ -67,6 +68,7 @@ function disableGPU(error) {
 async function run(message, action) {
   if (pending || immersive) return
   pending = true
+  motion = null
   $('error').hidden = true
   $('loading').textContent = message
   $('loading').hidden = false
@@ -168,6 +170,23 @@ function shortName(text) {
   )
 }
 
+function chooseGroup(group, event) {
+  const { field, selectedCount } = state
+  const active = group.active
+  const op =
+    event.metaKey || event.ctrlKey || event.shiftKey ? (active ? 'subtract' : 'add') : $('operation').value
+  if (active && group.count === selectedCount && op === 'replace') {
+    select(null)
+    reset()
+  } else {
+    const mask = new Uint8Array(field.values.length)
+    for (let i = 0; i < mask.length; i++) mask[i] = Number(field.values[i] === group.id)
+    select(mask, op)
+    if (op === 'replace') focusRegion()
+  }
+  document.body.classList.remove('expanded')
+}
+
 function renderGroups() {
   const { groups, field, selection } = state
   const filter = $('filter').value.toLowerCase()
@@ -177,6 +196,7 @@ function renderGroups() {
   if (selection) {
     for (let i = 0; i < field.values.length; i++) if (selection[i]) counts[field.values[i]]++
   }
+  for (const group of groups) group.active = group.count > 0 && counts[group.id] === group.count
   const holder = $('groups')
   holder.replaceChildren()
   if (!list.length)
@@ -186,24 +206,10 @@ function renderGroups() {
   let offset = 0
   function more() {
     for (const group of list.slice(offset, offset + 100)) {
-      const active = group.count > 0 && counts[group.id] === group.count
-      const b = button(
-        null,
-        (e) => {
-          const op =
-            e.metaKey || e.ctrlKey || e.shiftKey ? (active ? 'subtract' : 'add') : $('operation').value
-          if (active && group.count === state.selectedCount && op === 'replace') select(null)
-          else {
-            const mask = new Uint8Array(field.values.length)
-            for (let i = 0; i < mask.length; i++) mask[i] = Number(field.values[i] === group.id)
-            select(mask, op)
-          }
-          document.body.classList.remove('expanded')
-        },
-        'group'
-      )
+      const b = button(null, (e) => chooseGroup(group, e), 'group')
+      b.disabled = !group.count
       b.title = group.name + ' · ' + fmt(group.count) + ' cells'
-      b.setAttribute('aria-pressed', active)
+      b.setAttribute('aria-pressed', group.active)
       const dot = el('i', null, 'dot')
       dot.style.background = group.color
       b.append(dot, el('span', shortName(group.name)), el('small', fmt(group.count)))
@@ -228,7 +234,7 @@ function renderGroups() {
 function update() {
   const { meta, gene, annotation, groups, pins, layer, paired, depth, paint, selectedCount, selection } =
     state
-  $('inspect').hidden = true
+  hideInspector()
   $('embedding').value = state.map
   $('flat').setAttribute('aria-pressed', !depth)
   $('space').setAttribute('aria-pressed', depth)
@@ -289,7 +295,12 @@ function recolor() {
   update()
 }
 
-function chooseGene(index, layer = state.layer, paired = state.paired) {
+function focusGene() {
+  focusRegion(state.gene.values)
+  document.body.classList.remove('expanded')
+}
+
+function chooseGene(index, { layer = state.layer, paired = state.paired, focus = true } = {}) {
   return run('Reading ' + state.meta.genes[index] + '…', async () => {
     const values = await state.getGene(index, layer)
     const gene = { values, name: state.meta.genes[index], index }
@@ -297,8 +308,9 @@ function chooseGene(index, layer = state.layer, paired = state.paired) {
     Object.assign(state, { gene, paint, layer, paired })
     state.reference = paired ? colors(state.field, state.groups, state.selection, true).rgba : null
     $('search').value = ''
-    document.body.classList.remove('expanded')
+    $('search').blur()
     update()
+    if (focus) focusGene()
   })
 }
 
@@ -350,19 +362,22 @@ function undo(redo) {
   applySelection(from.pop())
 }
 
+function hideInspector() {
+  $('inspect').hidden = true
+  state.inspected = null
+  for (const view of views) view.marker.hidden = true
+}
+
 function inspect(row) {
   const box = $('inspect')
-  box.hidden = row < 0
-  if (box.hidden) return
+  if (row < 0) return hideInspector()
+  box.hidden = false
   const { field, gene, points, dims, meta, annotation } = state
+  const offset = row * dims
+  state.inspected = [points[offset], points[offset + 1], dims === 3 ? points[offset + 2] : 0]
+  focusAt(state.inspected, Math.min(300, Math.max(2.5, state.camera.zoom * 2)))
   const heading = el('div', null, 'row')
-  const close = button(
-    null,
-    () => {
-      box.hidden = true
-    },
-    'icon plain'
-  )
+  const close = button(null, hideInspector, 'icon plain')
   close.append(icon('X'))
   close.ariaLabel = 'Close cell details'
   heading.append(el('strong', 'Cell ' + fmt(row + 1)), close)
@@ -399,7 +414,7 @@ function setMode(mode) {
     mode === 'move'
       ? state.depth
         ? 'Drag to rotate     ⌘ drag to pan'
-        : 'Drag to pan     ·     Scroll to zoom     ·     Click to inspect'
+        : 'Drag to pan     ·     Scroll to zoom     ·     Click to zoom in'
       : 'Drag to select cells     Esc to pan'
 }
 
@@ -437,6 +452,13 @@ function drawCaptions(view) {
     height = canvas.clientHeight
   const project = projector(camera, width, height)
   const placed = []
+  view.marker.hidden = !state.inspected
+  if (state.inspected) {
+    const [x, y] = project(...state.inspected)
+    view.marker.style.left = x + 'px'
+    view.marker.style.top = y + 'px'
+    placed.push({ x, y, half: 10 })
+  }
   let used = 0
   if ($('labels').checked) {
     for (const group of groups.slice(0, 20)) {
@@ -449,10 +471,16 @@ function drawCaptions(view) {
       placed.push({ x, y, half })
       let label = captions.children[used++]
       if (!label) {
-        label = el('span', '', 'caption')
+        label = el('button', '', 'caption')
         captions.append(label)
       }
       if (label.textContent !== name) label.textContent = name
+      if (label.group !== group) {
+        label.group = group
+        label.title = 'Select and zoom to ' + group.name
+        label.onclick = (e) => chooseGroup(group, e)
+      }
+      if (label.ariaPressed !== String(group.active)) label.ariaPressed = String(group.active)
       label.style.left = x + 'px'
       label.style.top = y + 'px'
       if (used >= (width < 600 ? 6 : 10)) break
@@ -465,7 +493,43 @@ function scene(view) {
   const rgba = state.paired && view === views[0] ? state.reference : state.paint.rgba
   return { ...state, rgba, size: Number($('size').value), opacity: $('opacity').value / 100 }
 }
+function focusRegion(values) {
+  const center = focusCenter(state, values)
+  if (center) focusAt(center, 2.5, state.camera.home.span)
+}
+
+function focusAt(center, zoom, span = state.camera.span) {
+  const from = state.camera
+  const to = { ...from, center, span, x: 0, y: 0, zoom }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || span !== from.span) {
+    motion = null
+    state.camera = to
+  } else {
+    motion = { from, to, start: performance.now() }
+  }
+  redraw()
+}
+
+function advanceFocus(now) {
+  const { from, to, start } = motion
+  const t = Math.max(0, (now - start) / 300)
+  if (t >= 1) {
+    state.camera = to
+    motion = null
+    return
+  }
+  const ease = t * t * (3 - 2 * t)
+  state.camera = {
+    ...from,
+    x: from.x * (1 - ease),
+    y: from.y * (1 - ease),
+    zoom: from.zoom * (to.zoom / from.zoom) ** ease,
+    center: from.center.map((value, i) => value + (to.center[i] - value) * ease)
+  }
+}
+
 function navigation(zooming) {
+  motion = null
   if (zooming) {
     clearTimeout(zoomTimer)
     zoomTimer = setTimeout(() => {
@@ -498,9 +562,10 @@ function drawView(view, ratio, zooming = false) {
 
 function redraw() {
   if (queued || !state || immersive) return
-  queued = requestAnimationFrame(() => {
+  queued = requestAnimationFrame((now) => {
     queued = null
     try {
+      if (motion) advanceFocus(now)
       const ratio = Math.min(devicePixelRatio, 2)
       for (const view of views) {
         if (view.node.hidden) continue
@@ -511,18 +576,27 @@ function redraw() {
       drawAxes()
       $('zoom').textContent = Math.round(100 * state.camera.zoom) + '%'
       $('map').dataset.rows = state.meta.n
+      if (motion) redraw()
     } catch (error) {
       report(error)
     }
   })
 }
 function reset(mask) {
-  state.camera = fit(state.points, state.dims, mask)
-  state.camera.independent = Boolean(state.axes)
-  $('inspect').hidden = true
+  motion = null
+  const frame = mask ? bounds(state.points, state.dims, mask) : state.camera.home
+  state.camera = { ...state.camera, ...frame, x: 0, y: 0, zoom: 1, yaw: 0, pitch: 0 }
+  hideInspector()
   redraw()
 }
 
+$('maps').addEventListener(
+  'pointerdown',
+  () => {
+    motion = null
+  },
+  true
+)
 for (const view of views) {
   new ResizeObserver(redraw).observe(view.canvas)
   gestures(
@@ -609,7 +683,7 @@ $('annotation').onchange = (e) => {
 $('layer').onchange = (e) => {
   const layer = Number(e.target.value)
   e.target.value = state.layer
-  chooseGene(state.gene.index, layer)
+  chooseGene(state.gene.index, { layer, focus: false })
 }
 $('embedding').onchange = (e) => {
   const index = Number(e.target.value)
@@ -684,9 +758,10 @@ $('compare').onclick = () => {
     recolor()
   } else {
     const i = state.meta.genes.indexOf('TTN')
-    chooseGene(i < 0 ? 0 : i, state.layer, true)
+    chooseGene(i < 0 ? 0 : i, { paired: true, focus: false })
   }
 }
+$('geneName').onclick = focusGene
 $('pin').onclick = () => {
   const { gene, pins } = state
   if (pins.includes(gene.index)) pins.splice(pins.indexOf(gene.index), 1)
@@ -711,7 +786,9 @@ $('fraction').onclick = () => {
   const { values } = state.gene ?? state.field
   const mask = new Uint8Array(values.length)
   for (let i = 0; i < mask.length; i++) mask[i] = Number(Number.isFinite(values[i]) && values[i] !== 0)
+  const replace = $('operation').value === 'replace'
   select(mask)
+  if (replace) focusRegion()
   document.body.classList.remove('expanded')
 }
 $('log').onchange = recolor
@@ -727,6 +804,7 @@ $('invert').onclick = () =>
   )
 for (const id of ['in', 'out'])
   $(id).onclick = () => {
+    motion = null
     zoomAt(state.camera, id === 'in' ? 1.35 : 1 / 1.35, 0, 0)
     redraw()
   }
@@ -804,7 +882,9 @@ document.onkeydown = (e) => {
   const cmd = e.ctrlKey || e.metaKey
   const key = e.key.toLowerCase()
   if (key === 'escape') {
-    $('results').hidden = $('inspect').hidden = $('error').hidden = true
+    motion = null
+    hideInspector()
+    $('results').hidden = $('error').hidden = true
     document.activeElement.blur()
     setMode('move')
     document.body.classList.remove('expanded')

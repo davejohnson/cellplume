@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { summarize, combine, csvRow } from '../src/analysis.js'
-import { fit, projector, hitTest, zoomAt } from '../src/camera.js'
+import { fit, projector, hitTest, zoomAt, focusCenter } from '../src/camera.js'
 
 test('group summaries exclude missing measurements and distinguish missing from zero', () => {
   assert.deepEqual(summarize([2, 0, NaN, Infinity, 0, -3], [1, 1, 0, 1, 2, 1], 3), [
@@ -54,4 +54,20 @@ test('zoom keeps the point under the pointer fixed', () => {
 })
 test('CSV protects formula-like IDs while retaining negative numbers and quoted labels', () => {
   assert.equal(csvRow(['=1+1', '"a,b"', -2, NaN]), '"\'=1+1","""a,b""",-2,\r\n')
+})
+
+test('focus tracks local expression and selection across adjacent bins without chasing distant outliers', () => {
+  const points = [-12, -12, -1, 0, 1, 0, 12, 12]
+  const state = { points, dims: 2, camera: fit(points, 2) }
+  assert.deepEqual(focusCenter(state), [0, 0, 0])
+  assert.deepEqual(focusCenter(state, [0, 1, 3, 2]), [0.5, 0, 0])
+  assert.deepEqual(focusCenter({ ...state, selection: [1, 0, 1, 0] }, [0, 1, 3, 12]), [1, 0, 0])
+  assert.equal(focusCenter(state, [NaN, 0, -1, Infinity]), null)
+  assert.equal(focusCenter({ ...state, selection: [0, 0, 0, 0] }), null)
+})
+
+test('3D focus retains depth even if all points share one axis', () => {
+  const points = [1, 3, -10, 1, 3, 9, 1, 3, 10]
+  const state = { points, dims: 3, camera: fit(points, 3) }
+  assert.deepEqual(focusCenter(state), [1, 3, 9.5])
 })
