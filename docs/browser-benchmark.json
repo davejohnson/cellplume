@@ -1,0 +1,275 @@
+[
+  {
+    "device": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)",
+    "architecture": "metal-3",
+    "vendor": "apple",
+    "isFallbackAdapter": false,
+    "errors": [],
+    "heart": {
+      "webgl": {
+        "first": 13.2,
+        "pan": 0.6,
+        "pan95": 0.7,
+        "zoom": 0.6,
+        "zoom95": 0.7,
+        "redraw": 2.2,
+        "redraw95": 2.5
+      },
+      "webgpu": {
+        "first": 18.3,
+        "pan": 0.5,
+        "pan95": 0.6,
+        "zoom": 1.1,
+        "zoom95": 1.2,
+        "redraw": 1.1,
+        "redraw95": 1.2
+      },
+      "error": 0
+    },
+    "lung": {
+      "webgl": {
+        "first": 24.9,
+        "pan": 0.6,
+        "pan95": 1,
+        "zoom": 0.6,
+        "zoom95": 0.7,
+        "redraw": 11.8,
+        "redraw95": 13.3
+      },
+      "webgpu": {
+        "first": 13.4,
+        "pan": 0.5,
+        "pan95": 0.9,
+        "zoom": 1.5,
+        "zoom95": 1.6,
+        "redraw": 1.4,
+        "redraw95": 1.6
+      },
+      "error": 0
+    },
+    "synthetic10M": {
+      "webgl": {
+        "first": 134.3,
+        "pan": 0.6,
+        "pan95": 0.7,
+        "zoom": 0.6,
+        "zoom95": 0.7,
+        "redraw": 52.65,
+        "redraw95": 58.9
+      },
+      "webgpu": {
+        "first": 66.5,
+        "pan": 0.55,
+        "pan95": 0.9,
+        "zoom": 6.2,
+        "zoom95": 7.4,
+        "redraw": 5.2,
+        "redraw95": 5.8
+      },
+      "error": 0
+    },
+    "clustered10M": {
+      "webgl": {
+        "first": 69.8,
+        "pan": 0.6,
+        "pan95": 1,
+        "zoom": 0.6,
+        "zoom95": 0.7,
+        "redraw": 53.6,
+        "redraw95": 74
+      },
+      "webgpu": {
+        "first": 67.9,
+        "pan": 0.5,
+        "pan95": 0.9,
+        "zoom": 2.7,
+        "zoom95": 2.9,
+        "redraw": 2.6,
+        "redraw95": 2.8
+      },
+      "error": 0
+    }
+  },
+  {
+    "device": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)",
+    "architecture": "metal-3",
+    "vendor": "apple",
+    "isFallbackAdapter": false,
+    "errors": [],
+    "heart": {
+      "webgl": {
+        "first": 16.2,
+        "pan": 0.6,
+        "pan95": 0.7,
+        "zoom": 0.6,
+        "zoom95": 0.7,
+        "redraw": 2.2,
+        "redraw95": 2.8
+      },
+      "webgpu": {
+        "first": 8.9,
+        "pan": 0.5,
+        "pan95": 0.6,
+        "zoom": 1.4,
+        "zoom95": 1.6,
+        "redraw": 1.1,
+        "redraw95": 1.2
+      },
+      "error": 0
+    },
+    "lung": {
+      "webgl": {
+        "first": 21.3,
+        "pan": 0.6,
+        "pan95": 0.7,
+        "zoom": 0.6,
+        "zoom95": 0.7,
+        "redraw": 11.8,
+        "redraw95": 12.9
+      },
+      "webgpu": {
+        "first": 11,
+        "pan": 0.5,
+        "pan95": 0.9,
+        "zoom": 1.4,
+        "zoom95": 1.5,
+        "redraw": 1.4,
+        "redraw95": 1.6
+      },
+      "error": 0
+    },
+    "synthetic10M": {
+      "webgl": {
+        "first": 108.7,
+        "pan": 0.6,
+        "pan95": 0.8,
+        "zoom": 0.6,
+        "zoom95": 0.7,
+        "redraw": 52.9,
+        "redraw95": 57.8
+      },
+      "webgpu": {
+        "first": 60.5,
+        "pan": 0.5,
+        "pan95": 1,
+        "zoom": 6.2,
+        "zoom95": 7.3,
+        "redraw": 5.2,
+        "redraw95": 5.7
+      },
+      "error": 0
+    },
+    "clustered10M": {
+      "webgl": {
+        "first": 68.5,
+        "pan": 0.6,
+        "pan95": 0.7,
+        "zoom": 0.6,
+        "zoom95": 0.7,
+        "redraw": 53.8,
+        "redraw95": 68.4
+      },
+      "webgpu": {
+        "first": 39.3,
+        "pan": 0.5,
+        "pan95": 0.6,
+        "zoom": 2.7,
+        "zoom95": 3,
+        "redraw": 2.6,
+        "redraw95": 2.8
+      },
+      "error": 0
+    }
+  },
+  {
+    "device": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)",
+    "architecture": "metal-3",
+    "vendor": "apple",
+    "isFallbackAdapter": false,
+    "errors": [],
+    "heart": {
+      "webgl": {
+        "first": 11.3,
+        "pan": 0.6,
+        "pan95": 1,
+        "zoom": 0.6,
+        "zoom95": 0.7,
+        "redraw": 2.2,
+        "redraw95": 2.3
+      },
+      "webgpu": {
+        "first": 24.6,
+        "pan": 0.5,
+        "pan95": 1,
+        "zoom": 1.1,
+        "zoom95": 1.2,
+        "redraw": 1.1,
+        "redraw95": 1.2
+      },
+      "error": 0
+    },
+    "lung": {
+      "webgl": {
+        "first": 22.9,
+        "pan": 0.6,
+        "pan95": 0.9,
+        "zoom": 0.6,
+        "zoom95": 0.6,
+        "redraw": 11.9,
+        "redraw95": 12.7
+      },
+      "webgpu": {
+        "first": 21,
+        "pan": 0.5,
+        "pan95": 0.9,
+        "zoom": 1.5,
+        "zoom95": 1.6,
+        "redraw": 1.5,
+        "redraw95": 1.6
+      },
+      "error": 0
+    },
+    "synthetic10M": {
+      "webgl": {
+        "first": 125.1,
+        "pan": 0.6,
+        "pan95": 0.8,
+        "zoom": 0.6,
+        "zoom95": 0.7,
+        "redraw": 52.8,
+        "redraw95": 62
+      },
+      "webgpu": {
+        "first": 88,
+        "pan": 0.5,
+        "pan95": 0.6,
+        "zoom": 6.3,
+        "zoom95": 7.3,
+        "redraw": 5.15,
+        "redraw95": 6.3
+      },
+      "error": 0
+    },
+    "clustered10M": {
+      "webgl": {
+        "first": 85.3,
+        "pan": 0.6,
+        "pan95": 0.7,
+        "zoom": 0.6,
+        "zoom95": 0.7,
+        "redraw": 54.15,
+        "redraw95": 75.3
+      },
+      "webgpu": {
+        "first": 47.6,
+        "pan": 0.5,
+        "pan95": 0.6,
+        "zoom": 2.8,
+        "zoom95": 2.9,
+        "redraw": 2.7,
+        "redraw95": 2.8
+      },
+      "error": 0
+    }
+  }
+]

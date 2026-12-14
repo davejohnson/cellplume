@@ -1,6 +1,6 @@
 # Cellglass Web
 
-Explore single-cell expression on your device in a WebGL 2 browser. Search for **TTN** in the adult heart map and choose **Compare** to see which groups express it. The two maps pan and zoom together.
+Explore single-cell expression locally in your browser. WebGPU accelerates dense 2D maps. WebGL 2 handles 3D, VR and browsers without WebGPU. Search for **TTN** in the adult heart map and choose **Compare** to see which groups express it. The two maps pan and zoom together.
 
 ![Adult human heart cell types alongside TTN expression](docs/compare.png)
 
@@ -18,6 +18,7 @@ For development run `npm run dev`. For static hosting run `npm run build` and se
 ## Explore
 
 - The initial [heart map](docs/desktop.png) contains 486,134 cells and nuclei. The excerpt includes 24 genes. A missing search result only means the feature is outside this excerpt.
+- Check the desktop footer for the active renderer. In WebGPU mode, one cell represents each occupied pixel. Selected cells take priority, then stronger expression. Turn on **Display → Blend overlapping cells** to see overlapping marks with WebGL 2. Selection counts and CSVs always use the underlying rows.
 - Click a cell for its coordinates and gene profile. Choose a group in the legend or drag a box or lasso across the map. Add, intersect or subtract selections. Use Ctrl or ⌘ with Z to undo and Shift Z to redo. Click the nonzero percentage to select cells with a finite, nonzero value.
 - Choose **Custom scatter** from the map menu to plot genes, numeric annotations or row number. Pin multiple genes and compare by group. Summary colors scale separately for each gene. Dot area shows the nonzero fraction among finite measurements. Summaries include all cells.
 - Use **3D** for [saved PCA coordinates](docs/pca.png) or another stored third component. Drag to rotate, hold Ctrl or ⌘ to pan. A 3D brush selects through the volume. On a compatible WebXR headset, open the HTTPS site and choose **VR** in 3D. Look around the map and use the controller trigger to turn it.
