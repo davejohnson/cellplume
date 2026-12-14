@@ -4,7 +4,8 @@ import { crc32 } from 'node:zlib'
 import { serveRenderModules } from './render-modules.js'
 
 test('measure full draws and cached pans at 1920 × 1440 with a GPU readback', async ({ page }) => {
-  test.setTimeout(300000)
+  // Software WebGL alone took over six seconds per 10M redraw on the Linux runner.
+  test.setTimeout(12 * 60 * 1000)
   await serveRenderModules(page)
   const clustered = existsSync('scale10000000.bin')
   if (clustered) {

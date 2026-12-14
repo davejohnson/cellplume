@@ -9,9 +9,19 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     launchOptions: {
       args:
-        process.platform === 'darwin'
-          ? ['--use-angle=metal']
-          : ['--enable-unsafe-swiftshader', '--enable-unsafe-webgpu']
+        process.platform === 'linux'
+          ? [
+              // Use the same software Vulkan driver for compositing and WebGPU.
+              '--enable-gpu',
+              '--enable-features=Vulkan',
+              '--use-vulkan=swiftshader',
+              '--use-angle=swiftshader',
+              '--enable-unsafe-swiftshader',
+              '--enable-unsafe-webgpu'
+            ]
+          : process.platform === 'darwin'
+            ? ['--use-angle=metal']
+            : []
     }
   },
   webServer: {
