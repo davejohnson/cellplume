@@ -50,7 +50,11 @@ Use **Display → Blend overlapping cells** for WebGL 2. The app also uses WebGL
 
 ### Click to zoom
 
-The camera divides each coordinate range into 12 bins. It finds the three-bin-wide neighborhood in each dimension with the greatest total positive expression or, for groups, the highest cell count. The center is the weighted mean inside that neighborhood. Existing selections constrain gene focus. A gene, group or point click initially centers the target at 250%. Switching targets previously kept gene changes at a constant scale and doubled the zoom on repeated point clicks. The camera now pulls back to the full map over 240 ms and moves in over 300 ms. Manual zoom above 100% sets the next destination scale. A reset clears it. Reduced motion goes straight to the destination. Browser checks cover the overview midway through a gene change, retaining a custom scale across rapid clicks, and selecting two different cells at 250%.
+The camera divides each coordinate range into 12 bins. It finds the three-bin-wide neighborhood in each dimension with the greatest total positive expression or, for groups, the highest cell count. The center is the weighted mean inside that neighborhood. Existing selections constrain gene focus.
+
+The first click centers a gene, group or point at 250% in 300 ms. When switching targets from a zoomed view, the camera pans and zooms in one 480 ms motion. The distance on screen controls how far the camera pulls back. Manual zoom above 100% sets the next destination scale. A reset clears it. Reduced motion goes straight to the destination.
+
+The previous route stopped at the map center. After a manual pan on the heart map, this took the next cell 234 pixels off the direct path in a Chromium test. The test now checks that the marker stays within one pixel of the line at each sampled frame and continues approaching the center through the widest point. It also checks that nearby cells stay above 200% when starting at 250%. Separate browser checks cover the wider view between TTN and PECAM1, rapid changes at a custom scale, cancellation and reduced motion.
 
 The center calculation for TTN alone took 3.24 ms median and 7.94 ms p95 in Node on this M3 Pro, with one warm-up and 40 passes through 486,134 heart rows. This excludes gene loading, color calculation, rendering and the transition. Browser tests check the location in both comparison panes, the individual cell marker, mobile controls, selection counts and cancellation by drag or reset.
 

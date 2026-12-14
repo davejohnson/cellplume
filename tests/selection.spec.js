@@ -187,6 +187,50 @@ test('switching genes pulls back to the overview and restores the same detail', 
   await expect(page.locator('#selectedCount')).toHaveText('0 selected')
 })
 
+test('a clicked cell moves straight toward center throughout the zoom out and back', async ({ page }) => {
+  await openWithPausedClock(page)
+  const map = await page.locator('#map').boundingBox()
+  const marker = page.locator('.marker:visible')
+  async function sample(ms) {
+    await page.clock.fastForward(ms)
+    const rect = await marker.boundingBox()
+    const x = rect.x + rect.width / 2 - map.x - map.width / 2
+    const y = rect.y + rect.height / 2 - map.y - map.height / 2
+    const zoom = parseInt(await page.locator('#zoom').textContent())
+    return { x, y, distance: Math.hypot(x, y), zoom }
+  }
+
+  await page.mouse.click(850, 165)
+  await page.clock.fastForward(650)
+  // A manual pan adds a screen offset to the previous cell's map coordinates.
+  await page.mouse.move(670, 470)
+  await page.mouse.down()
+  await page.mouse.move(750, 510)
+  await page.mouse.up()
+  await page.clock.fastForward(50)
+  await page.mouse.click(985, 525)
+  const start = await sample(16)
+  expect(start.distance).toBeGreaterThan(80)
+  const outbound = await sample(134)
+  const before = await sample(90)
+  const after = await sample(60)
+  const inbound = await sample(105)
+  const end = await sample(245)
+  let previous = start
+  for (const frame of [outbound, before, after, inbound, end]) {
+    const deviation = Math.abs(start.x * frame.y - start.y * frame.x) / start.distance
+    expect(deviation).toBeLessThan(1)
+    expect(frame.distance).toBeLessThan(previous.distance - 1)
+    previous = frame
+  }
+  expect(before.zoom).toBeLessThan(outbound.zoom)
+  // The next cell is nearby. Keep its neighborhood in view at the widest point.
+  expect(before.zoom).toBeGreaterThan(200)
+  expect(inbound.zoom).toBeGreaterThan(after.zoom)
+  expect(end.zoom).toBe(250)
+  expect(end.distance).toBeLessThan(1)
+})
+
 test('clicking a second cell keeps the detail level with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')

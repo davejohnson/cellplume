@@ -62,6 +62,34 @@ export function focusCenter({ points, dims, selection, camera }, values) {
   return sum ? [bins[best + 1] / sum, bins[best + 2] / sum, bins[best + 3] / sum] : null
 }
 
+export function focusPath(from, to, width, height) {
+  const [x, y] = projector(from, width, height)(...to.center)
+  const distance = Math.hypot(x - width / 2, y - height / 2) / Math.min(width, height)
+  // At equal endpoint zooms, the midpoint scale is 1 / cosh(arc / 2).
+  // Keep both locations within half a viewport there, with a shallow dip for short hops.
+  const arc = from.zoom > 1 ? 2 * Math.asinh(2 * Math.min(distance, from.zoom)) : 0
+  const divisor = Math.sinh(arc)
+  const weight = (u) => (arc ? Math.sinh(arc * u) / divisor : u)
+  return (t) => {
+    const progress = t * t * (3 - 2 * t)
+    const left = weight(1 - progress)
+    const right = weight(progress)
+    const zoom = left * from.zoom + right * to.zoom
+    // Blend projected positions so a previous drag shrinks with the map
+    // and the clicked point travels straight to the middle of the screen.
+    const pan = (right * to.zoom) / zoom
+    const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * pan)
+    return {
+      ...from,
+      x: from.x * left,
+      y: from.y * left,
+      zoom,
+      center: mix(from.center, to.center),
+      span: from.span === to.span ? from.span : mix(from.span, to.span)
+    }
+  }
+}
+
 export function zoomAt(camera, factor, x, y) {
   const zoom = Math.max(0.1, Math.min(camera.zoom * factor, 300))
   const ratio = zoom / camera.zoom

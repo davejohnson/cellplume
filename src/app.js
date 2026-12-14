@@ -14,7 +14,7 @@ import {
   save
 } from './ui.js'
 import { heartSource, fileSource, previewSource, cachedGenes } from './sources.js'
-import { fit, bounds, focusCenter, rotation, zoomAt, projector } from './camera.js'
+import { fit, bounds, focusCenter, focusPath, rotation, zoomAt, projector } from './camera.js'
 import { groupsFor, colors, combine, ramp } from './analysis.js'
 import { createRenderer } from './renderer.js'
 import { createGridRenderer, initWebGPU, supportsGrid } from './webgpu.js'
@@ -500,42 +500,26 @@ function focusRegion(values) {
 
 function focusAt(center) {
   const from = state.camera
-  const overview = { ...from, ...from.home, x: 0, y: 0, zoom: 1 }
-  const to = { ...overview, center, zoom: from.detailZoom ?? 2.5 }
+  const to = { ...from, ...from.home, center, x: 0, y: 0, zoom: from.detailZoom ?? 2.5 }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     motion = null
     state.camera = to
   } else {
-    const pullBack = from.zoom > 1 || from.span !== from.home.span
-    motion = { from, overview, to, start: performance.now(), outMs: pullBack ? 240 : 0 }
+    const { clientWidth, clientHeight } = views[0].canvas
+    const frame = focusPath(from, to, clientWidth, clientHeight)
+    const duration = from.zoom > 1 || from.span !== from.home.span ? 480 : 300
+    motion = { frame, to, start: performance.now(), duration }
   }
   redraw()
 }
 
 function advanceFocus(now) {
-  const { from, overview, to, start, outMs } = motion
-  const elapsed = Math.max(0, now - start)
-  const inMs = 300
-  if (elapsed >= outMs + inMs) {
+  const { frame, to, start, duration } = motion
+  const t = Math.max(0, now - start) / duration
+  if (t >= 1) {
     state.camera = to
     motion = null
-    return
-  }
-  // A single clock owns both legs. Interrupting it cancels the return trip too.
-  const outward = elapsed < outMs
-  const a = outward || !outMs ? from : overview
-  const b = outward ? overview : to
-  const t = outward ? elapsed / outMs : (elapsed - outMs) / inMs
-  const ease = t * t * (3 - 2 * t)
-  const mix = (x, y) => x + (y - x) * ease
-  state.camera = {
-    ...a,
-    x: mix(a.x, b.x),
-    y: mix(a.y, b.y),
-    zoom: a.zoom * (b.zoom / a.zoom) ** ease,
-    center: a.center.map((value, i) => mix(value, b.center[i])),
-    span: a.span === b.span ? a.span : a.span.map((value, i) => mix(value, b.span[i]))
-  }
+  } else state.camera = frame(t)
 }
 
 function navigation(zooming) {
