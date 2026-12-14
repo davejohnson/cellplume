@@ -347,6 +347,7 @@ function remember() {
   state.future = []
 }
 function applySelection(mask) {
+  motion = null
   state.selection = mask
   let count = 0
   if (mask) for (let i = 0; i < mask.length; i++) count += mask[i]
@@ -504,13 +505,17 @@ function focusRegion(values) {
 function focusAt(center) {
   const from = state.camera
   const to = { ...from, ...from.home, center, x: 0, y: 0, zoom: from.detailZoom ?? 3 }
+  moveCamera(to, from.zoom > 1 || from.span !== from.home.span ? 480 : 300)
+}
+
+function moveCamera(to, duration) {
+  const from = state.camera
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     motion = null
     state.camera = to
   } else {
     const { clientWidth, clientHeight } = views[0].canvas
     const frame = focusPath(from, to, clientWidth, clientHeight)
-    const duration = from.zoom > 1 || from.span !== from.home.span ? 480 : 300
     motion = { frame, to, start: performance.now(), duration }
   }
   redraw()
@@ -579,10 +584,10 @@ function redraw() {
     }
   })
 }
-function reset(mask) {
+function reset() {
   motion = null
-  const frame = mask ? bounds(state.points, state.dims, mask) : state.camera.home
-  state.camera = { ...state.camera, ...frame, x: 0, y: 0, zoom: 1, detailZoom: undefined, yaw: 0, pitch: 0 }
+  const { camera } = state
+  state.camera = { ...camera, ...camera.home, x: 0, y: 0, zoom: 1, detailZoom: undefined, yaw: 0, pitch: 0 }
   hideInspector()
   redraw()
 }
@@ -794,7 +799,12 @@ $('log').onchange = recolor
 document.querySelector('.gradient').style.background = 'linear-gradient(to right,' + ramp.join(',') + ')'
 for (const b of $('modes').children) b.onclick = () => setMode(b.dataset.mode)
 $('fit').onclick = $('zoom').onclick = () => reset()
-$('frame').onclick = () => reset(state.selection)
+$('frame').onclick = () => {
+  const { points, dims, selection, camera } = state
+  const frame = bounds(points, dims, selection, camera)
+  hideInspector()
+  moveCamera({ ...camera, ...frame, x: 0, y: 0, zoom: 1, detailZoom: undefined }, 420)
+}
 $('clear').onclick = () => select(null)
 $('invert').onclick = () =>
   select(

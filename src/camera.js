@@ -1,10 +1,13 @@
-export function bounds(points, dims, mask) {
+export function bounds(points, dims, mask, camera) {
+  const r = dims === 3 && camera && rotation(camera)
   const lo = [Infinity, Infinity, dims === 3 ? Infinity : 0]
   const hi = lo.map((v) => -v)
   for (let i = 0; i < points.length; i += dims) {
     if (mask && !mask[i / dims]) continue
     for (let j = 0; j < dims; j++) {
-      const value = points[i + j]
+      const value = r
+        ? r[3 * j] * points[i] + r[3 * j + 1] * points[i + 1] + r[3 * j + 2] * points[i + 2]
+        : points[i + j]
       if (!Number.isFinite(value)) throw Error('Map coordinates must be finite.')
       if (value < lo[j]) lo[j] = value
       if (value > hi[j]) hi[j] = value
@@ -12,7 +15,11 @@ export function bounds(points, dims, mask) {
   }
   if (!Number.isFinite(lo[0])) throw Error('No points to frame.')
   const span = hi.map((v, i) => v - lo[i])
-  return { center: hi.map((v, i) => (v + lo[i]) / 2), span }
+  const center = hi.map((v, i) => (v + lo[i]) / 2)
+  if (!r) return { center, span }
+  // Fit in the current viewing plane, then rotate the midpoint back into map coordinates.
+  const [x, y, z] = center
+  return { center: center.map((_, j) => r[j] * x + r[j + 3] * y + r[j + 6] * z), span }
 }
 
 export function fit(points, dims) {
@@ -62,7 +69,41 @@ export function focusCenter({ points, dims, selection, camera }, values) {
   return sum ? [bins[best + 1] / sum, bins[best + 2] / sum, bins[best + 3] / sum] : null
 }
 
+function ease(t) {
+  return t * t * (3 - 2 * t)
+}
+
+function mapScale(span, zoom, width, height) {
+  return 0.86 * zoom * Math.min(width / (span[0] || 1), height / (span[1] || 1))
+}
+
+function framePath(from, to, width, height) {
+  const start = mapScale(from.span, from.zoom, width, height)
+  return (t) => {
+    const progress = ease(t)
+    const scale = (a, b) => a * (b / a) ** progress
+    const zoom = scale(from.zoom, to.zoom)
+    const span = from.span.map((v, i) => v === to.span[i] ? v : scale(v || 1, to.span[i] || 1))
+    const ratio = mapScale(span, zoom, width, height) / start
+    // Keep the target moving inward in screen space even when fitting a tiny box.
+    // Scatter plots can stretch their two axes independently.
+    const change = (i) => from.independent
+      ? (zoom / from.zoom) * ((from.span[i] || 1) / (span[i] || 1))
+      : ratio
+    const offset = (i) => (1 - progress) * Math.min(1, change(i))
+    return {
+      ...from,
+      x: from.x * offset(0),
+      y: from.y * offset(1),
+      zoom,
+      span,
+      center: from.center.map((v, i) => to.center[i] + (v - to.center[i]) * offset(i) / change(i))
+    }
+  }
+}
+
 export function focusPath(from, to, width, height) {
+  if (from.span !== to.span) return framePath(from, to, width, height)
   const [x, y] = projector(from, width, height)(...to.center)
   const distance = Math.hypot(x - width / 2, y - height / 2) / Math.min(width, height)
   // At equal endpoint zooms, the midpoint scale is 1 / cosh(arc / 2).
@@ -71,21 +112,19 @@ export function focusPath(from, to, width, height) {
   const divisor = Math.sinh(arc)
   const weight = (u) => (arc ? Math.sinh(arc * u) / divisor : u)
   return (t) => {
-    const progress = t * t * (3 - 2 * t)
+    const progress = ease(t)
     const left = weight(1 - progress)
     const right = weight(progress)
     const zoom = left * from.zoom + right * to.zoom
     // Blend projected positions so a previous drag shrinks with the map
     // and the clicked point travels straight to the middle of the screen.
     const pan = (right * to.zoom) / zoom
-    const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * pan)
     return {
       ...from,
       x: from.x * left,
       y: from.y * left,
       zoom,
-      center: mix(from.center, to.center),
-      span: from.span === to.span ? from.span : mix(from.span, to.span)
+      center: from.center.map((v, i) => v + (to.center[i] - v) * pan)
     }
   }
 }
@@ -110,7 +149,7 @@ export function rotation({ yaw, pitch }) {
 
 export function projection(camera, width, height, depth) {
   const [sx, sy, sz] = camera.span
-  const scale = 0.86 * camera.zoom * Math.min(width / (sx || 1), height / (sy || 1))
+  const scale = mapScale(camera.span, camera.zoom, width, height)
   const r = rotation(camera)
   const x = camera.independent ? (1.72 * camera.zoom) / (sx || 1) : (2 * scale) / width
   const y = camera.independent ? (1.72 * camera.zoom) / (sy || 1) : (2 * scale) / height
