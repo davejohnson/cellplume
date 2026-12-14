@@ -500,7 +500,7 @@ function focusRegion(values) {
 
 function focusAt(center) {
   const from = state.camera
-  const to = { ...from, ...from.home, center, x: 0, y: 0, zoom: from.detailZoom ?? 2.5 }
+  const to = { ...from, ...from.home, center, x: 0, y: 0, zoom: from.detailZoom ?? 3 }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     motion = null
     state.camera = to
