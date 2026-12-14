@@ -68,6 +68,8 @@ export function zoomAt(camera, factor, x, y) {
   camera.x = x - (x - camera.x) * ratio
   camera.y = y - (y - camera.y) * ratio
   camera.zoom = zoom
+  // Only manual zoom changes the detail preferred for subsequent clicks.
+  camera.detailZoom = zoom > 1 ? zoom : undefined
 }
 
 export function rotation({ yaw, pitch }) {

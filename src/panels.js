@@ -105,7 +105,7 @@ export function showHelp() {
     ],
     [
       'Navigate',
-      'Click a point to zoom in and inspect it. Scroll or pinch to zoom. Drag to pan or rotate in 3D. Hold Ctrl or ⌘ to pan in 3D. Press 0 or double-click the map to fit.'
+      'Click a point to inspect it. Switching targets pulls back and returns to the same zoom level. Scroll or pinch to change that level. Drag to pan or rotate in 3D. Hold Ctrl or ⌘ to pan in 3D. Press 0 or double-click the map to fit.'
     ],
     [
       'Select cells',

@@ -375,7 +375,7 @@ function inspect(row) {
   const { field, gene, points, dims, meta, annotation } = state
   const offset = row * dims
   state.inspected = [points[offset], points[offset + 1], dims === 3 ? points[offset + 2] : 0]
-  focusAt(state.inspected, Math.min(300, Math.max(2.5, state.camera.zoom * 2)))
+  focusAt(state.inspected)
   const heading = el('div', null, 'row')
   const close = button(null, hideInspector, 'icon plain')
   close.append(icon('X'))
@@ -495,36 +495,46 @@ function scene(view) {
 }
 function focusRegion(values) {
   const center = focusCenter(state, values)
-  if (center) focusAt(center, 2.5, state.camera.home.span)
+  if (center) focusAt(center)
 }
 
-function focusAt(center, zoom, span = state.camera.span) {
+function focusAt(center) {
   const from = state.camera
-  const to = { ...from, center, span, x: 0, y: 0, zoom }
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || span !== from.span) {
+  const overview = { ...from, ...from.home, x: 0, y: 0, zoom: 1 }
+  const to = { ...overview, center, zoom: from.detailZoom ?? 2.5 }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     motion = null
     state.camera = to
   } else {
-    motion = { from, to, start: performance.now() }
+    const pullBack = from.zoom > 1 || from.span !== from.home.span
+    motion = { from, overview, to, start: performance.now(), outMs: pullBack ? 240 : 0 }
   }
   redraw()
 }
 
 function advanceFocus(now) {
-  const { from, to, start } = motion
-  const t = Math.max(0, (now - start) / 300)
-  if (t >= 1) {
+  const { from, overview, to, start, outMs } = motion
+  const elapsed = Math.max(0, now - start)
+  const inMs = 300
+  if (elapsed >= outMs + inMs) {
     state.camera = to
     motion = null
     return
   }
+  // A single clock owns both legs. Interrupting it cancels the return trip too.
+  const outward = elapsed < outMs
+  const a = outward || !outMs ? from : overview
+  const b = outward ? overview : to
+  const t = outward ? elapsed / outMs : (elapsed - outMs) / inMs
   const ease = t * t * (3 - 2 * t)
+  const mix = (x, y) => x + (y - x) * ease
   state.camera = {
-    ...from,
-    x: from.x * (1 - ease),
-    y: from.y * (1 - ease),
-    zoom: from.zoom * (to.zoom / from.zoom) ** ease,
-    center: from.center.map((value, i) => value + (to.center[i] - value) * ease)
+    ...a,
+    x: mix(a.x, b.x),
+    y: mix(a.y, b.y),
+    zoom: a.zoom * (b.zoom / a.zoom) ** ease,
+    center: a.center.map((value, i) => mix(value, b.center[i])),
+    span: a.span === b.span ? a.span : a.span.map((value, i) => mix(value, b.span[i]))
   }
 }
 
@@ -585,7 +595,7 @@ function redraw() {
 function reset(mask) {
   motion = null
   const frame = mask ? bounds(state.points, state.dims, mask) : state.camera.home
-  state.camera = { ...state.camera, ...frame, x: 0, y: 0, zoom: 1, yaw: 0, pitch: 0 }
+  state.camera = { ...state.camera, ...frame, x: 0, y: 0, zoom: 1, detailZoom: undefined, yaw: 0, pitch: 0 }
   hideInspector()
   redraw()
 }

@@ -39,10 +39,16 @@ test('inspect a cell, open its gene profile, then plot two expression columns', 
   // The cluster label is clickable. Inspect a point just above it.
   await page.mouse.click(850, 165)
   await expect(page.locator('#zoom')).toHaveText('250%')
-  const marker = await page.locator('.marker:visible').boundingBox()
   const map = await page.locator('#map').boundingBox()
-  expect(Math.abs(marker.x + marker.width / 2 - map.x - map.width / 2)).toBeLessThan(1)
-  expect(Math.abs(marker.y + marker.height / 2 - map.y - map.height / 2)).toBeLessThan(1)
+  // The rounded percentage can reach 250% one frame before the point settles.
+  await expect
+    .poll(async () => {
+      const marker = await page.locator('.marker:visible').boundingBox()
+      const dx = marker.x + marker.width / 2 - map.x - map.width / 2
+      const dy = marker.y + marker.height / 2 - map.y - map.height / 2
+      return Math.max(Math.abs(dx), Math.abs(dy))
+    })
+    .toBeLessThan(1)
   await page.getByText('View gene values').click()
   await expect(page.locator('#content .group')).toHaveCount(24)
   await page.locator('#content .group').filter({ hasText: 'TTN' }).click()
@@ -114,11 +120,15 @@ test('gene focus follows TTN in both linked maps without selecting or filtering 
   await expect(page.locator('#zoom')).toHaveText('100%')
 })
 
-test('drag and Fit map each cancel an in-progress zoom without a late jump', async ({ page }) => {
+async function openWithPausedClock(page) {
   await page.clock.install({ time: new Date('2026-12-14T12:00:00Z') })
   await page.goto('/')
   await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
   await page.clock.pauseAt(new Date('2026-12-14T12:01:00Z'))
+}
+
+test('drag and Fit map each cancel an in-progress zoom without a late jump', async ({ page }) => {
+  await openWithPausedClock(page)
   await page.locator('#groups .group').first().click()
   await page.clock.fastForward(120)
   const zoom = page.locator('#zoom')
@@ -137,4 +147,56 @@ test('drag and Fit map each cancel an in-progress zoom without a late jump', asy
   await page.clock.fastForward(500)
   await expect(zoom).toHaveText('100%')
   await expect(page.locator('#selected')).toHaveText('77,856 selected')
+})
+
+test('switching genes pulls back to the overview and restores the same detail', async ({ page }) => {
+  await openWithPausedClock(page)
+  const zoom = page.locator('#zoom')
+  async function choose(name) {
+    await page.locator('#search').fill(name)
+    await page.locator('#results').getByRole('button', { name, exact: true }).click()
+    await expect(page.locator('#geneName')).toHaveText(name)
+  }
+  await choose('TTN')
+  await page.clock.fastForward(650)
+  await expect(zoom).toHaveText('250%')
+  await choose('PECAM1')
+  await page.clock.fastForward(240)
+  expect(parseInt(await zoom.textContent())).toBeLessThan(110)
+  await expect(page.locator('.caption').filter({ hasText: 'Fibroblast' })).toBeVisible()
+  await page.clock.fastForward(410)
+  await expect(zoom).toHaveText('250%')
+  await expect(page.locator('.caption').filter({ hasText: 'Capillary endothelial cell' })).toBeVisible()
+
+  await page.locator('#in').click()
+  await page.clock.fastForward(50)
+  await expect(zoom).toHaveText('338%')
+  await choose('TTN')
+  await page.clock.fastForward(150)
+  await choose('PECAM1')
+  await page.clock.fastForward(650)
+  await expect(zoom).toHaveText('338%')
+  await expect(page.locator('.caption').filter({ hasText: 'Capillary endothelial cell' })).toBeVisible()
+  await page.locator('#fit').click()
+  await page.clock.fastForward(50)
+  await expect(zoom).toHaveText('100%')
+  await choose('MYH7')
+  await page.clock.fastForward(650)
+  await expect(zoom).toHaveText('250%')
+  await expect(page.locator('.caption').filter({ hasText: 'Ventricular myocyte' })).toBeVisible()
+  await expect(page.locator('#selectedCount')).toHaveText('0 selected')
+})
+
+test('clicking a second cell keeps the detail level with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('#map')).toHaveAttribute('data-rows', '486134')
+  await page.mouse.click(850, 165)
+  await expect(page.locator('#zoom')).toHaveText('250%')
+  const cell = page.locator('#inspect strong').first()
+  const first = await cell.textContent()
+  await page.mouse.click(905, 485)
+  await expect(cell).toBeVisible()
+  await expect(cell).not.toHaveText(first)
+  await expect(page.locator('#zoom')).toHaveText('250%')
 })
